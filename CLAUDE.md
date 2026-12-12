@@ -54,18 +54,27 @@ After every code change, always:
 
 ## Project Status
 
-When the user asks "where do we stand", "where are we in the project", "what's left", or similar status questions, always read and analyze `TODO.md` to provide a summary of completed items, in-progress work, and remaining tasks. Then re-prioritize the open items based on impact, dependencies, and effort, and suggest concrete next steps.
+When the user asks "where do we stand", "where are we in the project", "what's left", or similar status questions, read the open GitHub issues (`gh issue list --state open`) and the recently closed ones (`gh issue list --state closed --limit 10`). Summarize what's done, in progress, and remaining. Then re-prioritize the open issues based on impact, dependencies, and effort, and suggest concrete next steps.
 
-## TODO File Management
+## Issue Tracking
 
-After every development session, always update `TODO.md`:
+Work is tracked in GitHub Issues (see Agent skills below). After every development session:
 
-- Mark completed items with ~~strikethrough~~ and "Done"
-- Add newly discovered issues (warnings, errors, incomplete features)
-- Add any ideas or improvements noticed during development
-- **Always inform the user** when editing the TODO file
+- Close the issues the session finished, with a comment saying what was done
+- Open issues for newly discovered problems (warnings, errors, incomplete features), labeled `needs-triage`
+- Open issues for ideas or improvements noticed during development, labeled `needs-triage`
+- **Always inform the user** when opening or closing issues
 
-## TODO
+## Agent skills
 
-- ~~All graphs page view (browse all repertoires as a grid/list)~~ Done
-- ~~Root node tags & comments shown on graph cards~~ Done
+### Issue tracker
+
+Issues live in the repo's GitHub Issues, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
