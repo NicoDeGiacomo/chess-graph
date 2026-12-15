@@ -50,6 +50,8 @@ export function ContextMenu() {
       setContextMenu(null);
       return;
     }
+    // The editor moves between graph nodes on arrow keys pressed anywhere in the page
+    if (e.key.startsWith('Arrow')) e.stopPropagation();
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       const items = menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]');

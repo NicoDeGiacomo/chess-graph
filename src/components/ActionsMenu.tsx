@@ -40,10 +40,10 @@ export function ActionsMenu({ label, actions, className = '' }: ActionsMenuProps
       buttonRef.current?.focus();
       return;
     }
+    // The editor moves between graph nodes on arrow keys pressed anywhere in the page
+    if (e.key.startsWith('Arrow')) e.stopPropagation();
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      // The editor moves between graph nodes on arrow keys pressed anywhere in the page
-      e.stopPropagation();
       const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]'));
       const current = items.indexOf(document.activeElement as HTMLElement);
       const step = e.key === 'ArrowDown' ? 1 : -1;

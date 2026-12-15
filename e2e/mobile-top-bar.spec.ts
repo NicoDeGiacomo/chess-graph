@@ -115,6 +115,11 @@ test.describe('phone, with moves in the graph', () => {
     await page.keyboard.press('ArrowUp');
     await expect(menu(page).getByRole('menuitem', { name: 'Delete' })).toBeFocused();
     await expect(fen).toHaveText(before!);
+    for (const key of ['ArrowLeft', 'ArrowRight']) {
+      await page.keyboard.press(key);
+      await expect(menu(page).getByRole('menuitem', { name: 'Delete' })).toBeFocused();
+      await expect(fen).toHaveText(before!);
+    }
 
     // Without the menu, the same key does move the selection
     await page.keyboard.press('Escape');
