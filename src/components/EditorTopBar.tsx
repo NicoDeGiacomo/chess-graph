@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useRepertoire } from '../hooks/useRepertoire.tsx';
 import { useUndoRedo } from '../hooks/useUndoRedo.tsx';
+import { ActionsMenu, type MenuAction } from './ActionsMenu.tsx';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { ImportPgnDialog } from './ImportPgnDialog.tsx';
 import { ThemeToggle } from './ThemeToggle.tsx';
@@ -81,6 +82,16 @@ export function EditorTopBar({ panelOpen, onTogglePanel }: EditorTopBarProps) {
     setShowClearConfirm(false);
   };
 
+  // Small screens don't have room for these in the bar, so they go in a menu there
+  const menuActions: MenuAction[] = [
+    { label: 'Rename', onSelect: startRename },
+    { label: 'Export', onSelect: handleExport },
+    { label: 'Import', onSelect: () => fileInputRef.current?.click() },
+    { label: 'Import PGN', onSelect: () => setShowPgnImport(true) },
+    { label: 'Clear', onSelect: () => setShowClearConfirm(true), danger: true },
+    { label: 'Delete', onSelect: () => setShowDeleteConfirm(true), danger: true },
+  ];
+
   return (
     <>
       <header className="h-12 border-b border-border-subtle flex items-center gap-3 px-4 bg-page shrink-0">
@@ -107,54 +118,51 @@ export function EditorTopBar({ panelOpen, onTogglePanel }: EditorTopBarProps) {
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
             <path fillRule="evenodd" d="M17 10a.75.75 0 01-.75.75H5.612l4.158 3.96a.75.75 0 11-1.04 1.08l-5.5-5.25a.75.75 0 010-1.08l5.5-5.25a.75.75 0 111.04 1.08L5.612 9.25H16.25A.75.75 0 0117 10z" clipRule="evenodd" />
           </svg>
-          Back
+          <span className="hidden md:inline">Back</span>
         </Link>
 
-        <div className="h-4 w-px bg-border" />
+        <div className="h-4 w-px bg-border shrink-0" />
 
-        {/* Repertoire name + side */}
-        {isRenaming ? (
-          <div className="flex items-center gap-1">
-            <input
-              autoFocus
-              className="bg-card border border-border rounded px-2 py-0.5 text-sm text-primary outline-none focus:border-blue-500 w-40"
-              value={renameDraft}
-              onChange={(e) => setRenameDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleRename();
-                if (e.key === 'Escape') setIsRenaming(false);
-              }}
-            />
-            <button
-              className="text-xs text-blue-400 hover:text-blue-300"
-              onClick={handleRename}
-            >
-              Save
-            </button>
-          </div>
-        ) : (
-          <>
-            {repertoire && (
-              <span className="text-sm text-primary font-medium">{repertoire.name}</span>
-            )}
-            {repertoire && (
-              <span className="text-xs text-muted">({repertoire.side})</span>
-            )}
-          </>
-        )}
-
-        {/* Rename button */}
-        {!isRenaming && (
-          <button
-            className="text-xs text-muted hover:text-secondary"
-            onClick={startRename}
-            title="Rename graph"
-          >
-            Rename
-          </button>
-        )}
-
-        <div className="flex-1" />
+        {/* Repertoire name + side. Takes the free space and is the only part that shrinks. */}
+        <div className="flex-1 min-w-0 flex items-center gap-3">
+          {isRenaming ? (
+            <div className="flex items-center gap-1 min-w-0">
+              <input
+                autoFocus
+                aria-label="Graph name"
+                className="bg-card border border-border rounded px-2 py-0.5 text-sm text-primary outline-none focus:border-blue-500 w-40 min-w-0"
+                value={renameDraft}
+                onChange={(e) => setRenameDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleRename();
+                  if (e.key === 'Escape') setIsRenaming(false);
+                }}
+              />
+              <button
+                className="text-xs text-blue-400 hover:text-blue-300"
+                onClick={handleRename}
+              >
+                Save
+              </button>
+            </div>
+          ) : (
+            <>
+              {repertoire && (
+                <span className="text-sm text-primary font-medium truncate" title={repertoire.name}>{repertoire.name}</span>
+              )}
+              {repertoire && (
+                <span className="text-xs text-muted">({repertoire.side})</span>
+              )}
+              <button
+                className="hidden md:block text-xs text-muted hover:text-secondary"
+                onClick={startRename}
+                title="Rename graph"
+              >
+                Rename
+              </button>
+            </>
+          )}
+        </div>
 
         {/* Undo */}
         <button
@@ -182,37 +190,57 @@ export function EditorTopBar({ panelOpen, onTogglePanel }: EditorTopBarProps) {
           </svg>
         </button>
 
-        <div className="h-4 w-px bg-border" />
+        <div className="h-4 w-px bg-border shrink-0" />
 
-        {/* Clear */}
-        <button
-          className="text-xs text-muted hover:text-red-400"
-          onClick={() => setShowClearConfirm(true)}
-          title="Clear graph"
-        >
-          Clear
-        </button>
+        <div className="hidden md:flex items-center gap-3 whitespace-nowrap">
+          {/* Clear */}
+          <button
+            className="text-xs text-muted hover:text-red-400"
+            onClick={() => setShowClearConfirm(true)}
+            title="Clear graph"
+          >
+            Clear
+          </button>
 
-        {/* Delete */}
-        <button
-          className="text-xs text-muted hover:text-red-400"
-          onClick={() => setShowDeleteConfirm(true)}
-          title="Delete graph"
-        >
-          Delete
-        </button>
+          {/* Delete */}
+          <button
+            className="text-xs text-muted hover:text-red-400"
+            onClick={() => setShowDeleteConfirm(true)}
+            title="Delete graph"
+          >
+            Delete
+          </button>
 
-        <div className="h-4 w-px bg-border" />
+          <div className="h-4 w-px bg-border" />
 
-        {/* Export */}
-        <button
-          className="text-xs text-tertiary hover:text-secondary"
-          onClick={handleExport}
-        >
-          Export
-        </button>
+          {/* Export */}
+          <button
+            className="text-xs text-tertiary hover:text-secondary"
+            onClick={handleExport}
+          >
+            Export
+          </button>
 
-        {/* Import */}
+          {/* Import */}
+          <button
+            className="text-xs text-tertiary hover:text-secondary"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Import
+          </button>
+
+          {/* Import PGN */}
+          <button
+            className="text-xs text-tertiary hover:text-secondary"
+            onClick={() => setShowPgnImport(true)}
+            data-testid="import-pgn-btn"
+          >
+            Import PGN
+          </button>
+
+          <div className="h-4 w-px bg-border" />
+        </div>
+
         <input
           ref={fileInputRef}
           type="file"
@@ -220,25 +248,10 @@ export function EditorTopBar({ panelOpen, onTogglePanel }: EditorTopBarProps) {
           className="hidden"
           onChange={handleImport}
         />
-        <button
-          className="text-xs text-tertiary hover:text-secondary"
-          onClick={() => fileInputRef.current?.click()}
-        >
-          Import
-        </button>
-
-        {/* Import PGN */}
-        <button
-          className="text-xs text-tertiary hover:text-secondary"
-          onClick={() => setShowPgnImport(true)}
-          data-testid="import-pgn-btn"
-        >
-          Import PGN
-        </button>
-
-        <div className="h-4 w-px bg-border" />
 
         <ThemeToggle />
+
+        <ActionsMenu label="Graph actions" actions={menuActions} className="md:hidden" />
       </header>
 
       <ConfirmDialog
