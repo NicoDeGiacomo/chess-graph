@@ -21,6 +21,7 @@ import type {
 import { NODE_COLORS } from '../types/index.ts';
 import { positionKey, findTransposition } from '../utils/fen.ts';
 import { validateImportData } from '../utils/importValidation.ts';
+import { sortByLastEdited } from '../utils/repertoires.ts';
 
 const DEFAULT_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -71,6 +72,10 @@ export function useRepertoire(): RepertoireContextValue {
   return ctx;
 }
 
+async function loadRepertoireList(): Promise<Repertoire[]> {
+  return sortByLastEdited(await db.repertoires.toArray());
+}
+
 async function loadRepertoire(id: string): Promise<{ repertoire: Repertoire; nodesMap: Map<string, RepertoireNode> }> {
   const repertoire = await db.repertoires.get(id);
   if (!repertoire) throw new Error(`Repertoire ${id} not found`);
@@ -117,7 +122,7 @@ export function RepertoireProvider({ children }: { children: ReactNode }) {
     (async () => {
       await ensureDefaultRepertoire();
       const [repertoireList, folderList] = await Promise.all([
-        db.repertoires.toArray(),
+        loadRepertoireList(),
         db.folders.orderBy('sortOrder').toArray(),
       ]);
       setState((prev) => ({
@@ -393,7 +398,7 @@ export function RepertoireProvider({ children }: { children: ReactNode }) {
       await db.repertoires.add(repertoire);
     });
 
-    const repertoireList = await db.repertoires.toArray();
+    const repertoireList = await loadRepertoireList();
 
     setState((prev) => ({
       ...prev,
@@ -409,7 +414,7 @@ export function RepertoireProvider({ children }: { children: ReactNode }) {
       await db.repertoires.delete(id);
     });
 
-    const repertoireList = await db.repertoires.toArray();
+    const repertoireList = await loadRepertoireList();
 
     setState((prev) => ({
       ...prev,
@@ -424,7 +429,7 @@ export function RepertoireProvider({ children }: { children: ReactNode }) {
 
   const renameRepertoire = useCallback(async (id: string, name: string) => {
     await db.repertoires.update(id, { name, updatedAt: Date.now() });
-    const repertoireList = await db.repertoires.toArray();
+    const repertoireList = await loadRepertoireList();
     setState((prev) => ({
       ...prev,
       repertoire: prev.repertoire?.id === id ? { ...prev.repertoire, name } : prev.repertoire,
@@ -437,7 +442,7 @@ export function RepertoireProvider({ children }: { children: ReactNode }) {
     if (!rep) return;
     const newSide = rep.side === 'white' ? 'black' : 'white';
     await db.repertoires.update(id, { side: newSide, updatedAt: Date.now() });
-    const repertoireList = await db.repertoires.toArray();
+    const repertoireList = await loadRepertoireList();
     setState((prev) => ({
       ...prev,
       repertoire: prev.repertoire?.id === id ? { ...prev.repertoire, side: newSide } : prev.repertoire,
@@ -478,7 +483,7 @@ export function RepertoireProvider({ children }: { children: ReactNode }) {
     });
     const [folderList, repertoireList] = await Promise.all([
       db.folders.orderBy('sortOrder').toArray(),
-      db.repertoires.toArray(),
+      loadRepertoireList(),
     ]);
     setState((prev) => ({ ...prev, folderList, repertoireList }));
   }, []);
@@ -493,7 +498,7 @@ export function RepertoireProvider({ children }: { children: ReactNode }) {
 
   const moveRepertoireToFolder = useCallback(async (repertoireId: string, folderId: string | null) => {
     await db.repertoires.update(repertoireId, { folderId, updatedAt: Date.now() });
-    const repertoireList = await db.repertoires.toArray();
+    const repertoireList = await loadRepertoireList();
     setState((prev) => ({ ...prev, repertoireList }));
   }, []);
 
@@ -553,7 +558,7 @@ export function RepertoireProvider({ children }: { children: ReactNode }) {
     });
 
     const [repertoireList, folderList] = await Promise.all([
-      db.repertoires.toArray(),
+      loadRepertoireList(),
       db.folders.orderBy('sortOrder').toArray(),
     ]);
     if (repertoireList.length > 0) {
@@ -573,7 +578,7 @@ export function RepertoireProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshRepertoireList = useCallback(async () => {
-    const repertoireList = await db.repertoires.toArray();
+    const repertoireList = await loadRepertoireList();
     setState((prev) => ({ ...prev, repertoireList }));
   }, []);
 

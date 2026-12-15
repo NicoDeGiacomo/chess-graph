@@ -414,13 +414,12 @@ const tree: TreeDef[] = [
   },
 ];
 
-export function buildExampleRepertoire(): {
+export function buildExampleRepertoire(createdAt: number): {
   repertoire: Repertoire;
   nodes: RepertoireNode[];
 } {
   const repertoireId = uuidv4();
   const rootNodeId = uuidv4();
-  const now = Date.now();
 
   const DEFAULT_FEN =
     'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -510,8 +509,8 @@ export function buildExampleRepertoire(): {
     side: 'white',
     rootNodeId,
     folderId: null,
-    createdAt: now - 1, // slightly earlier so "My Initial Graph" sorts first
-    updatedAt: now - 1,
+    createdAt,
+    updatedAt: createdAt,
   };
 
   return { repertoire, nodes };

@@ -42,7 +42,8 @@ export async function ensureDefaultRepertoire(): Promise<string> {
     updatedAt: now,
   };
 
-  const example = buildExampleRepertoire();
+  // One millisecond older, so "My Initial Graph" is listed first
+  const example = buildExampleRepertoire(now - 1);
 
   await db.transaction('rw', db.repertoires, db.nodes, async () => {
     await db.nodes.add(rootNode);

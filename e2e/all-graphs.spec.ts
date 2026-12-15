@@ -22,6 +22,21 @@ test('page loads with repertoire cards', async ({ page }) => {
   await expect(page.locator('[data-testid="graph-card"]')).toHaveCount(2);
 });
 
+test('graphs are ordered by last edit, newest first', async ({ page }) => {
+  const names = page.locator('[data-testid="graph-card"] h3');
+  await expect(names).toHaveText(['My Initial Graph', '1.e4 Repertoire']);
+
+  // Editing the second graph moves it to the top
+  await page.locator('[data-testid="graph-card"]').filter({ hasText: '1.e4 Repertoire' }).click();
+  await page.getByRole('button', { name: 'Flip board' }).click();
+  await page.getByText('Back').click();
+  await expect(names).toHaveText(['1.e4 Repertoire', 'My Initial Graph']);
+
+  // The order survives a reload
+  await page.reload();
+  await expect(names).toHaveText(['1.e4 Repertoire', 'My Initial Graph']);
+});
+
 test('search filters cards', async ({ page }) => {
   // Create a second repertoire so search shows up
   await page.getByRole('button', { name: /New Graph/i }).click();

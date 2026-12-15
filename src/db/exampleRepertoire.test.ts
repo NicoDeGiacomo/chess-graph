@@ -4,7 +4,7 @@ import { NODE_COLORS } from '../types/index.ts';
 import { positionKey } from '../utils/fen.ts';
 
 describe('buildExampleRepertoire', () => {
-  const { repertoire, nodes } = buildExampleRepertoire();
+  const { repertoire, nodes } = buildExampleRepertoire(1000);
 
   // ─── Repertoire metadata ───────────────────────────────────────────
 
@@ -13,8 +13,8 @@ describe('buildExampleRepertoire', () => {
     expect(repertoire.side).toBe('white');
     expect(repertoire.id).toBeTruthy();
     expect(repertoire.rootNodeId).toBeTruthy();
-    expect(repertoire.createdAt).toBeGreaterThan(0);
-    expect(repertoire.updatedAt).toBeGreaterThan(0);
+    expect(repertoire.createdAt).toBe(1000);
+    expect(repertoire.updatedAt).toBe(1000);
   });
 
   // ─── Root node ─────────────────────────────────────────────────────
