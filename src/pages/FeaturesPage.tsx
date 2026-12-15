@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { useDocumentMeta } from '../hooks/useDocumentMeta.ts';
+import { SiteFooter } from '../components/SiteFooter.tsx';
 import { ThemeToggle } from '../components/ThemeToggle.tsx';
 
 const sections = [
@@ -412,35 +413,7 @@ export function FeaturesPage() {
         </Link>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-border-subtle py-8">
-        <div className="max-w-4xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted">
-          <span>Chess Graph &middot; MIT License &middot; {new Date().getFullYear()}</span>
-          <div className="flex items-center gap-6">
-            <Link
-              to="/features"
-              className="hover:text-secondary transition-colors"
-            >
-              Features
-            </Link>
-            <Link
-              to="/repertoires"
-              className="hover:text-secondary transition-colors"
-            >
-              My Graphs
-            </Link>
-            <a
-              href="https://github.com/NicoDeGiacomo/chess-graph"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-secondary transition-colors"
-              aria-label="GitHub (opens in new tab)"
-            >
-              GitHub
-            </a>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

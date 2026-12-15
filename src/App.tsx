@@ -7,7 +7,9 @@ import { AllGraphsPage } from './pages/AllGraphsPage.tsx';
 import { EditorPage } from './pages/EditorPage.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
 import { FeaturesPage } from './pages/FeaturesPage.tsx';
+import { PrivacyPage } from './pages/PrivacyPage.tsx';
 import { useRepertoire } from './hooks/useRepertoire.tsx';
+import { redactRepertoireId } from './utils/analytics.ts';
 
 function AppRoutes() {
   const { state } = useRepertoire();
@@ -24,6 +26,7 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/features" element={<FeaturesPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/repertoires" element={<AllGraphsPage />} />
       <Route path="/repertoire/:id" element={<EditorPage />} />
       <Route path="*" element={<NotFoundPage />} />
@@ -37,7 +40,7 @@ function App() {
       <RepertoireProvider>
         <BrowserRouter>
           <AppRoutes />
-          <Analytics />
+          <Analytics beforeSend={redactRepertoireId} />
         </BrowserRouter>
       </RepertoireProvider>
     </ThemeProvider>

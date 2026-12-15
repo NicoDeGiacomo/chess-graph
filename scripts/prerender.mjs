@@ -92,6 +92,23 @@ const routes = [
     ],
   },
   {
+    path: '/privacy',
+    outputFile: 'privacy.html',
+    title: 'Privacy — Chess Graph',
+    description:
+      'What Chess Graph keeps on your device, and what Vercel Analytics and Sentry receive when you use it. No account and no cookies.',
+    canonical: 'https://www.chessgraph.net/privacy',
+    ogImage: 'https://www.chessgraph.net/screenshots/chess-graph-after-e4.png',
+    ogImageWidth: 2400,
+    ogImageHeight: 1636,
+    ogImageAlt: 'Chess Graph showing an opening tree after 1. e4',
+    sitemapPriority: '0.3',
+    breadcrumbs: [
+      { name: 'Home', url: 'https://www.chessgraph.net/' },
+      { name: 'Privacy', url: 'https://www.chessgraph.net/privacy' },
+    ],
+  },
+  {
     path: '/not-found',
     outputFile: '404.html',
     title: 'Page Not Found — Chess Graph',
