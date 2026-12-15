@@ -35,11 +35,15 @@ function ExternalLink({ href, children }: { href: string; children: string }) {
 
 // Describes what the app does today. If you change what is stored or sent
 // (see utils/analytics.ts and utils/errorMonitoring.ts), update the text and the date.
+// The fields and periods under "Vercel hosting" were checked by grouping
+// `vercel metrics vercel.request.count` by each field, and finding the oldest date
+// it accepts. They depend on the Vercel plan (Pro with Observability Plus), and
+// Vercel documents only 30 days, so check them again when you update this page.
 export function PrivacyPage() {
   useDocumentMeta({
     title: 'Privacy — Chess Graph',
     description:
-      'What Chess Graph keeps on your device, and what Vercel Analytics and Sentry receive when you use it. No account and no cookies.',
+      'What Chess Graph keeps on your device, and what Vercel (hosting and analytics) and Sentry receive when you use it. No account and no cookies.',
     canonical: 'https://www.chessgraph.net/privacy',
   });
 
@@ -58,9 +62,9 @@ export function PrivacyPage() {
         </Link>
         <h1 className="text-3xl sm:text-4xl font-bold mt-6">Privacy</h1>
         <p className="mt-4 text-lg text-tertiary max-w-2xl mx-auto">
-          Your repertoires are saved on your device. The site also uses two services,
-          Vercel Analytics to count page views and Sentry to report errors. This page
-          lists what each one receives.
+          Your repertoires are saved on your device. The site is hosted by Vercel. It also
+          uses Vercel Analytics to count page views and Sentry to report errors. This page
+          lists what each of them receives.
         </p>
         <p className="mt-4 text-sm text-muted">
           Last updated: <time dateTime="2026-12-15">December 15, 2026</time>
@@ -83,6 +87,34 @@ export function PrivacyPage() {
           </p>
         </Section>
 
+        <Section title="Vercel hosting">
+          <p>
+            Vercel hosts the site, so your browser asks Vercel&apos;s servers for each page
+            and file it loads. Vercel&apos;s records of those requests include:
+          </p>
+          <List>
+            <li>The time</li>
+            <li>Your IP address, and the country and internet provider it belongs to</li>
+            <li>The address of the page or file</li>
+            <li>The site that linked you here</li>
+            <li>Your browser and operating system</li>
+            <li>A fingerprint of how your browser sets up its secure connection, which Vercel uses to block bots and attacks</li>
+          </List>
+          <p>
+            Each repertoire has a random ID in its address. If you open that address
+            directly or reload the page, Vercel records that ID along with your IP address.
+            Opening a repertoire from your list doesn&apos;t send the ID to Vercel. The ID
+            says nothing about your moves, and Vercel never receives the repertoire itself.
+          </p>
+          <p>
+            The site&apos;s owner can look up your IP address and the site that linked you
+            here for about a month, and the rest for about ten weeks. Vercel sets these
+            limits and can change them. It may keep its own copies for longer,
+            and <ExternalLink href="https://vercel.com/legal/dpa">its data processing terms</ExternalLink> don&apos;t
+            give a number of days.
+          </p>
+        </Section>
+
         <Section title="Vercel Analytics">
           <p>
             Vercel Analytics counts page views, to see which pages are used. Vercel says
@@ -97,8 +129,8 @@ export function PrivacyPage() {
             <li>The version of the analytics script</li>
           </List>
           <p>
-            Each repertoire has a random ID in its address. The app removes the ID before
-            the page view is sent, so every repertoire is counted
+            The app removes a repertoire&apos;s ID from the address before the page view is
+            sent, so every repertoire is counted
             as <code className="text-secondary">/repertoire/[id]</code>.
           </p>
           <p>

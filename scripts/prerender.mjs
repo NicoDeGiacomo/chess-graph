@@ -96,7 +96,7 @@ const routes = [
     outputFile: 'privacy.html',
     title: 'Privacy — Chess Graph',
     description:
-      'What Chess Graph keeps on your device, and what Vercel Analytics and Sentry receive when you use it. No account and no cookies.',
+      'What Chess Graph keeps on your device, and what Vercel (hosting and analytics) and Sentry receive when you use it. No account and no cookies.',
     canonical: 'https://www.chessgraph.net/privacy',
     ogImage: 'https://www.chessgraph.net/screenshots/chess-graph-after-e4.png',
     ogImageWidth: 2400,

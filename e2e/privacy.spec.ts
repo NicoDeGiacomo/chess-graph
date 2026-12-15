@@ -5,7 +5,14 @@ async function expectPrivacyPage(page: Page) {
   await expect(page).toHaveURL('/privacy');
   await expect(page).toHaveTitle('Privacy — Chess Graph');
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://www.chessgraph.net/privacy');
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /Vercel Analytics and Sentry/);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /Vercel \(hosting and analytics\) and Sentry/);
+}
+
+/** Opens the example repertoire from the list and returns its ID. */
+async function openInitialGraph(page: Page) {
+  await page.locator('[data-testid="graph-card"]').filter({ hasText: 'My Initial Graph' }).click();
+  await expect(page).toHaveURL(/\/repertoire\/[0-9a-f-]{36}$/);
+  return page.url().split('/').pop()!;
 }
 
 test('privacy page loads directly', async ({ page }) => {
@@ -23,12 +30,22 @@ for (const from of ['/', '/features']) {
 
 test('has a section for each place data goes', async ({ page }) => {
   await page.goto('/privacy');
-  for (const name of ['On your device', 'Vercel Analytics', 'Sentry', 'Chess.com and Lichess buttons', 'Contact']) {
+  for (const name of ['On your device', 'Vercel hosting', 'Vercel Analytics', 'Sentry', 'Chess.com and Lichess buttons', 'Contact']) {
     await expect(page.getByRole('heading', { name, exact: true, level: 2 })).toBeVisible();
   }
 });
 
-test('links to Vercel\'s own list and to GitHub issues', async ({ page }) => {
+test('says that Vercel, as the host, receives the IP address and the repertoire ID', async ({ page }) => {
+  await page.goto('/privacy');
+  const hosting = page.locator('section').filter({
+    has: page.getByRole('heading', { name: 'Vercel hosting', exact: true }),
+  });
+  await expect(hosting).toContainText('Your IP address');
+  await expect(hosting).toContainText('Vercel records that ID');
+  await expect(hosting.locator('a[href="https://vercel.com/legal/dpa"]')).toBeVisible();
+});
+
+test('links to the Vercel Analytics privacy policy and to GitHub issues', async ({ page }) => {
   await page.goto('/privacy');
   const main = page.locator('main');
   await expect(main.locator('a[href="https://vercel.com/docs/analytics/privacy-policy"]')).toBeVisible();
@@ -38,6 +55,19 @@ test('links to Vercel\'s own list and to GitHub issues', async ({ page }) => {
 test('shows when it was last updated', async ({ page }) => {
   await page.goto('/privacy');
   await expect(page.getByText(/Last updated: [A-Z][a-z]+ \d{1,2}, \d{4}/)).toBeVisible();
+});
+
+test('the host gets the repertoire ID on a reload, but not when it is opened from the list', async ({ page }) => {
+  await page.goto('/repertoires');
+  const requestedUrls: string[] = [];
+  page.on('request', (request) => requestedUrls.push(request.url()));
+
+  const id = await openInitialGraph(page);
+  await page.waitForLoadState('networkidle');
+  expect(requestedUrls.filter((url) => url.includes(id))).toEqual([]);
+
+  await page.reload();
+  expect(requestedUrls.filter((url) => url.includes(id))).toEqual([page.url()]);
 });
 
 // Stands in for Vercel's script: applies beforeSend, then posts the page view to our own origin
@@ -51,9 +81,7 @@ const FAKE_ANALYTICS_SCRIPT = `
 
 test('page views do not carry the repertoire ID', async ({ page }) => {
   await page.goto('/repertoires');
-  await page.locator('[data-testid="graph-card"]').filter({ hasText: 'My Initial Graph' }).click();
-  await expect(page).toHaveURL(/\/repertoire\/[0-9a-f-]{36}$/);
-  const id = page.url().split('/').pop()!;
+  const id = await openInitialGraph(page);
 
   await page.route('https://va.vercel-scripts.com/**', (route) =>
     route.fulfill({ contentType: 'text/javascript', body: FAKE_ANALYTICS_SCRIPT }),

@@ -7,7 +7,7 @@
 - [Home](https://www.chessgraph.net/): Visualize your chess opening repertoire as an interactive graph. Build variations on a chess board, annotate positions, and import PGN games.
 - [Features](https://www.chessgraph.net/features): Interactive game tree, synced chess board, PGN import/export, transposition detection, keyboard move entry, board annotations, and local-first storage.
 - [My Graphs](https://www.chessgraph.net/repertoires): Browse and manage your saved opening repertoires.
-- [Privacy](https://www.chessgraph.net/privacy): What is stored on your device, and what Vercel Analytics and Sentry receive.
+- [Privacy](https://www.chessgraph.net/privacy): What is stored on your device, and what Vercel (hosting and analytics) and Sentry receive.
 
 ## About
 
