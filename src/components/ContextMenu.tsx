@@ -98,12 +98,15 @@ export function ContextMenu() {
   const handleRemoveTag = (tag: string) => {
     const newTags = node.tags.filter((t) => t !== tag);
     updateNode(contextMenu.nodeId, { tags: newTags });
+    // The clicked button goes away with its tag, and the menu only handles keys while focus is inside it
+    menuRef.current?.focus();
   };
 
   return (
     <div
       ref={menuRef}
       role="menu"
+      tabIndex={-1}
       onKeyDown={handleMenuKeyDown}
       className="fixed z-50 bg-elevated border border-border rounded-lg shadow-xl py-1 min-w-[180px] text-sm"
       style={{ top: y, left: x }}
