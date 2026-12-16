@@ -1,6 +1,10 @@
 const MAX_NODES = 500_000;
 const VALID_SIDES = new Set(['white', 'black']);
 
+/** The file is well formed but has nothing in it to import. */
+export const NO_GRAPHS_ERROR = 'This file has no graphs.';
+
+/** Returns what is wrong with the contents of an import file, or null if they can be imported. */
 export function validateImportData(data: unknown): string | null {
   if (data == null || typeof data !== 'object') {
     return 'Import data is not an object';
@@ -19,12 +23,19 @@ export function validateImportData(data: unknown): string | null {
   const repertoires = d.repertoires as Record<string, unknown>[];
   const nodes = d.nodes as Record<string, unknown>[];
 
+  // Files from before version 3 have no folders
+  if (d.folders != null && !Array.isArray(d.folders)) {
+    return 'Invalid "folders" (must be an array)';
+  }
+  const folders = (d.folders ?? []) as (Record<string, unknown> | null)[];
+
   // Size guard
   if (nodes.length > MAX_NODES) {
     return `Import contains ${nodes.length} nodes, exceeding the limit of ${MAX_NODES}`;
   }
 
   // Validate repertoire shapes
+  const repertoireIds = new Set<string>();
   for (let i = 0; i < repertoires.length; i++) {
     const r = repertoires[i];
     if (typeof r.id !== 'string' || r.id === '') {
@@ -39,10 +50,14 @@ export function validateImportData(data: unknown): string | null {
     if (typeof r.rootNodeId !== 'string' || r.rootNodeId === '') {
       return `Repertoire "${r.id}" has missing or invalid "rootNodeId"`;
     }
+    if (repertoireIds.has(r.id)) {
+      return `More than one repertoire has the ID "${r.id}"`;
+    }
+    repertoireIds.add(r.id);
   }
 
   // Validate node shapes
-  const nodeIds = new Set<string>();
+  const repertoireIdByNodeId = new Map<string, string>();
   for (let i = 0; i < nodes.length; i++) {
     const n = nodes[i];
     if (typeof n.id !== 'string' || n.id === '') {
@@ -60,13 +75,36 @@ export function validateImportData(data: unknown): string | null {
     if (!Array.isArray(n.childIds)) {
       return `Node "${n.id}" has missing or invalid "childIds"`;
     }
-    nodeIds.add(n.id as string);
+    if (repertoireIdByNodeId.has(n.id)) {
+      return `More than one node has the ID "${n.id}"`;
+    }
+    repertoireIdByNodeId.set(n.id, n.repertoireId);
   }
 
-  // Referential integrity: every repertoire's rootNodeId must exist in nodes
+  // Validate folder shapes
+  const folderIds = new Set<string>();
+  for (let i = 0; i < folders.length; i++) {
+    const f = folders[i];
+    if (typeof f?.id !== 'string' || f.id === '') {
+      return `Folder at index ${i} has missing or invalid "id"`;
+    }
+    if (typeof f.name !== 'string') {
+      return `Folder "${f.id}" has missing or invalid "name"`;
+    }
+    if (folderIds.has(f.id)) {
+      return `More than one folder has the ID "${f.id}"`;
+    }
+    folderIds.add(f.id);
+  }
+
+  // Referential integrity: every repertoire's rootNodeId must be one of its own nodes
   for (const r of repertoires) {
-    if (!nodeIds.has(r.rootNodeId as string)) {
+    const owner = repertoireIdByNodeId.get(r.rootNodeId as string);
+    if (owner === undefined) {
       return `Repertoire "${r.id}" references rootNodeId "${r.rootNodeId}" which does not exist in nodes`;
+    }
+    if (owner !== r.id) {
+      return `Repertoire "${r.id}" references rootNodeId "${r.rootNodeId}" which belongs to another repertoire`;
     }
   }
 
@@ -74,6 +112,10 @@ export function validateImportData(data: unknown): string | null {
   const circularError = detectCircularReferences(nodes);
   if (circularError) {
     return circularError;
+  }
+
+  if (repertoires.length === 0) {
+    return NO_GRAPHS_ERROR;
   }
 
   return null;

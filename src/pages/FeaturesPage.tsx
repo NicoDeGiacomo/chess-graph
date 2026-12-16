@@ -347,7 +347,9 @@ export function FeaturesPage() {
             <ul className="text-sm text-tertiary space-y-2 list-disc list-inside">
               <li>Click <strong className="text-secondary">Import</strong> and select a previously exported JSON file</li>
               <li>The file is validated before loading — malformed files are rejected with an error message</li>
-              <li>Importing replaces your entire library (all repertoires and folders)</li>
+              <li>Nothing changes until you choose what to do with the file</li>
+              <li><strong className="text-secondary">Add to my graphs</strong> adds copies of the graphs and folders in the file. The ones you already have stay as they are</li>
+              <li><strong className="text-secondary">Replace everything</strong> deletes all your graphs and folders, then loads the ones in the file. Use it to restore a backup, because adding a backup in the same browser makes a second copy of each graph</li>
             </ul>
           </div>
         </section>

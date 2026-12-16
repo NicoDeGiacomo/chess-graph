@@ -4,9 +4,14 @@ import { useRepertoire } from '../hooks/useRepertoire.tsx';
 import { useUndoRedo } from '../hooks/useUndoRedo.tsx';
 import { ActionsMenu, type MenuAction } from './ActionsMenu.tsx';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
+import { ImportDialog } from './ImportDialog.tsx';
 import { ImportPgnDialog } from './ImportPgnDialog.tsx';
 import { ThemeToggle } from './ThemeToggle.tsx';
+import { NO_GRAPHS_ERROR, validateImportData } from '../utils/importValidation.ts';
+import { libraryFromExport, type Library } from '../utils/library.ts';
 import type { ExportData } from '../types/index.ts';
+
+const IMPORT_ERROR = 'Failed to import. Please check the file format.';
 
 interface EditorTopBarProps {
   panelOpen: boolean;
@@ -19,7 +24,8 @@ export function EditorTopBar({ panelOpen, onTogglePanel }: EditorTopBarProps) {
     deleteRepertoire,
     renameRepertoire,
     exportData,
-    importData,
+    addLibrary,
+    replaceLibrary,
   } = useRepertoire();
   const { clearGraph, undo, redo, canUndo, canRedo } = useUndoRedo();
   const { repertoire } = state;
@@ -29,7 +35,9 @@ export function EditorTopBar({ panelOpen, onTogglePanel }: EditorTopBarProps) {
   const [renameDraft, setRenameDraft] = useState('');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
-  const [showImportError, setShowImportError] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  // Read from the chosen file, waiting for the person to say what to do with it
+  const [pendingImport, setPendingImport] = useState<Library | null>(null);
   const [showPgnImport, setShowPgnImport] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -44,19 +52,35 @@ export function EditorTopBar({ panelOpen, onTogglePanel }: EditorTopBarProps) {
     URL.revokeObjectURL(url);
   };
 
-  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    // Otherwise choosing the same file again wouldn't be reported as a change
+    e.target.value = '';
     try {
-      const text = await file.text();
-      const data = JSON.parse(text) as ExportData;
-      await importData(data);
+      const data: unknown = JSON.parse(await file.text());
+      const error = validateImportData(data);
+      if (error) {
+        console.error('Import failed:', error);
+        setImportError(error === NO_GRAPHS_ERROR ? error : IMPORT_ERROR);
+        return;
+      }
+      setPendingImport(libraryFromExport(data as ExportData));
+    } catch (err) {
+      console.error('Import failed:', err);
+      setImportError(IMPORT_ERROR);
+    }
+  };
+
+  const finishImport = async (save: () => Promise<void>) => {
+    try {
+      await save();
       navigate('/repertoires');
     } catch (err) {
       console.error('Import failed:', err);
-      setShowImportError(true);
+      setImportError(IMPORT_ERROR);
     }
-    if (fileInputRef.current) fileInputRef.current.value = '';
+    setPendingImport(null);
   };
 
   const startRename = () => {
@@ -246,7 +270,7 @@ export function EditorTopBar({ panelOpen, onTogglePanel }: EditorTopBarProps) {
           type="file"
           accept=".json"
           className="hidden"
-          onChange={handleImport}
+          onChange={handleImportFile}
         />
 
         <ThemeToggle />
@@ -275,14 +299,23 @@ export function EditorTopBar({ panelOpen, onTogglePanel }: EditorTopBarProps) {
       />
 
       <ConfirmDialog
-        open={showImportError}
+        open={importError !== null}
         title="Import Failed"
-        message="Failed to import. Please check the file format."
+        message={importError ?? ''}
         confirmLabel="OK"
         confirmStyle="blue"
-        onConfirm={() => setShowImportError(false)}
-        onClose={() => setShowImportError(false)}
+        onConfirm={() => setImportError(null)}
+        onClose={() => setImportError(null)}
       />
+
+      {pendingImport && (
+        <ImportDialog
+          incoming={{ graphs: pendingImport.repertoires.length, folders: pendingImport.folders.length }}
+          onAdd={() => finishImport(() => addLibrary(pendingImport))}
+          onReplace={() => finishImport(() => replaceLibrary(pendingImport))}
+          onClose={() => setPendingImport(null)}
+        />
+      )}
 
       <ImportPgnDialog
         open={showPgnImport}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateImportData } from './importValidation.ts';
+import { NO_GRAPHS_ERROR, validateImportData } from './importValidation.ts';
 
 const DEFAULT_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -154,6 +154,70 @@ describe('validateImportData', () => {
       });
       expect(validateImportData(data)).toMatch(/rootNodeId "missing-node" which does not exist/);
     });
+
+    it('rejects repertoire whose rootNodeId belongs to another repertoire', () => {
+      const data = makeValidExport({
+        repertoires: [
+          { id: 'rep-1', name: 'One', side: 'white', rootNodeId: 'n1' },
+          { id: 'rep-2', name: 'Two', side: 'white', rootNodeId: 'n1' },
+        ],
+        nodes: [{ id: 'n1', repertoireId: 'rep-1', fen: DEFAULT_FEN, parentId: null, childIds: [] }],
+      });
+      expect(validateImportData(data)).toMatch(/Repertoire "rep-2".*rootNodeId "n1"/);
+    });
+  });
+
+  describe('repeated IDs', () => {
+    const repertoire = { id: 'rep-1', name: 'Test', side: 'white', rootNodeId: 'n1' };
+    const node = { id: 'n1', repertoireId: 'rep-1', fen: DEFAULT_FEN, parentId: null, childIds: [] };
+    const folder = { id: 'f1', name: 'Folder' };
+
+    it('rejects two repertoires with the same ID', () => {
+      const data = makeValidExport({ repertoires: [repertoire, repertoire], nodes: [node] });
+      expect(validateImportData(data)).toBe('More than one repertoire has the ID "rep-1"');
+    });
+
+    it('rejects two nodes with the same ID', () => {
+      const data = makeValidExport({ repertoires: [repertoire], nodes: [node, node] });
+      expect(validateImportData(data)).toBe('More than one node has the ID "n1"');
+    });
+
+    it('rejects two folders with the same ID', () => {
+      const data = makeValidExport({ folders: [folder, folder] });
+      expect(validateImportData(data)).toBe('More than one folder has the ID "f1"');
+    });
+  });
+
+  describe('folder validation', () => {
+    it('accepts files from before folders existed', () => {
+      const { repertoires, nodes } = makeValidExport();
+      expect(validateImportData({ version: 2, repertoires, nodes })).toBeNull();
+    });
+
+    it('rejects folders that are not a list', () => {
+      const data = { ...makeValidExport(), folders: 'Openings' };
+      expect(validateImportData(data)).toBe('Invalid "folders" (must be an array)');
+    });
+
+    it.each([
+      ['missing', { name: 'Folder' }],
+      ['empty', { id: '', name: 'Folder' }],
+      ['numeric', { id: 7, name: 'Folder' }],
+    ])('rejects folder with %s id', (_, folder) => {
+      expect(validateImportData(makeValidExport({ folders: [folder] }))).toMatch(/Folder at index 0.*"id"/);
+    });
+
+    it('rejects folder with missing name', () => {
+      const data = makeValidExport({ folders: [{ id: 'f1' }] });
+      expect(validateImportData(data)).toMatch(/Folder "f1".*"name"/);
+    });
+
+    it('accepts a repertoire whose folder is not in the file', () => {
+      const data = makeValidExport({
+        repertoires: [{ id: 'rep-1', name: 'Test', side: 'white', rootNodeId: 'root-1', folderId: 'gone' }],
+      });
+      expect(validateImportData(data)).toBeNull();
+    });
   });
 
   describe('circular reference detection', () => {
@@ -186,9 +250,10 @@ describe('validateImportData', () => {
   });
 
   describe('edge cases', () => {
-    it('accepts empty repertoires and nodes', () => {
+    it('tells a file with no graphs apart from a broken one', () => {
       const data = { version: 3, repertoires: [], nodes: [] };
-      expect(validateImportData(data)).toBeNull();
+      expect(validateImportData(data)).toBe(NO_GRAPHS_ERROR);
+      expect(validateImportData({ ...data, folders: 'Openings' })).not.toBe(NO_GRAPHS_ERROR);
     });
 
     it('accepts data with folders', () => {

@@ -20,7 +20,7 @@ import type {
 } from '../types/index.ts';
 import { NODE_COLORS } from '../types/index.ts';
 import { positionKey, findTransposition } from '../utils/fen.ts';
-import { validateImportData } from '../utils/importValidation.ts';
+import { copyLibrary, type Library } from '../utils/library.ts';
 import { sortByLastEdited } from '../utils/repertoires.ts';
 
 const DEFAULT_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -58,7 +58,10 @@ interface RepertoireContextValue {
   moveRepertoireToFolder: (repertoireId: string, folderId: string | null) => Promise<void>;
   refreshFolderList: () => Promise<void>;
   exportData: () => Promise<ExportData>;
-  importData: (data: ExportData) => Promise<void>;
+  /** Adds copies of the graphs and folders, leaving the existing ones alone. */
+  addLibrary: (library: Library) => Promise<void>;
+  /** Deletes every graph and folder, then saves the given ones in their place. */
+  replaceLibrary: (library: Library) => Promise<void>;
   setContextMenu: (menu: ContextMenuState | null) => void;
   setEditingNodeId: (id: string | null) => void;
 }
@@ -74,6 +77,14 @@ export function useRepertoire(): RepertoireContextValue {
 
 async function loadRepertoireList(): Promise<Repertoire[]> {
   return sortByLastEdited(await db.repertoires.toArray());
+}
+
+async function loadLists(): Promise<Pick<RepertoireState, 'repertoireList' | 'folderList'>> {
+  const [repertoireList, folderList] = await Promise.all([
+    loadRepertoireList(),
+    db.folders.orderBy('sortOrder').toArray(),
+  ]);
+  return { repertoireList, folderList };
 }
 
 async function loadRepertoire(id: string): Promise<{ repertoire: Repertoire; nodesMap: Map<string, RepertoireNode> }> {
@@ -121,16 +132,8 @@ export function RepertoireProvider({ children }: { children: ReactNode }) {
 
     (async () => {
       await ensureDefaultRepertoire();
-      const [repertoireList, folderList] = await Promise.all([
-        loadRepertoireList(),
-        db.folders.orderBy('sortOrder').toArray(),
-      ]);
-      setState((prev) => ({
-        ...prev,
-        repertoireList,
-        folderList,
-        isLoading: false,
-      }));
+      const lists = await loadLists();
+      setState((prev) => ({ ...prev, ...lists, isLoading: false }));
     })();
   }, []);
 
@@ -481,11 +484,8 @@ export function RepertoireProvider({ children }: { children: ReactNode }) {
       await db.repertoires.where('folderId').equals(id).modify({ folderId: null, updatedAt: Date.now() });
       await db.folders.delete(id);
     });
-    const [folderList, repertoireList] = await Promise.all([
-      db.folders.orderBy('sortOrder').toArray(),
-      loadRepertoireList(),
-    ]);
-    setState((prev) => ({ ...prev, folderList, repertoireList }));
+    const lists = await loadLists();
+    setState((prev) => ({ ...prev, ...lists }));
   }, []);
 
   const toggleFolderCollapsed = useCallback(async (id: string) => {
@@ -516,51 +516,33 @@ export function RepertoireProvider({ children }: { children: ReactNode }) {
     return { version: 3, repertoires, nodes, folders };
   }, []);
 
-  const importData = useCallback(async (data: ExportData) => {
-    const validationError = validateImportData(data);
-    if (validationError) {
-      throw new Error(validationError);
-    }
-
-    // Normalize nodes: ensure transpositionEdges exists, strip legacy transposesTo
-    const normalizedNodes = data.nodes.map((node) => {
-      const n = { ...node } as Record<string, unknown>;
-      if (!Array.isArray(n.transpositionEdges)) {
-        n.transpositionEdges = [];
-      }
-      if (!Array.isArray(n.arrows)) {
-        n.arrows = [];
-      }
-      if (!Array.isArray(n.highlightedSquares)) {
-        n.highlightedSquares = [];
-      }
-      delete n.transposesTo;
-      return n as unknown as RepertoireNode;
+  const addLibrary = useCallback(async (library: Library) => {
+    await db.transaction('rw', db.repertoires, db.nodes, db.folders, async () => {
+      const [repertoires, folders] = await Promise.all([
+        db.repertoires.toArray(),
+        db.folders.toArray(),
+      ]);
+      const copy = copyLibrary(library, { repertoires, folders }, Date.now());
+      await db.repertoires.bulkAdd(copy.repertoires);
+      await db.nodes.bulkAdd(copy.nodes);
+      await db.folders.bulkAdd(copy.folders);
     });
 
-    // Normalize repertoires: ensure folderId exists
-    const normalizedRepertoires = data.repertoires.map((r) => ({
-      ...r,
-      folderId: r.folderId ?? null,
-    }));
+    const lists = await loadLists();
+    setState((prev) => ({ ...prev, ...lists }));
+  }, []);
 
-    const folders = data.folders ?? [];
-
+  const replaceLibrary = useCallback(async ({ repertoires, nodes, folders }: Library) => {
     await db.transaction('rw', db.repertoires, db.nodes, db.folders, async () => {
       await db.repertoires.clear();
       await db.nodes.clear();
       await db.folders.clear();
-      await db.repertoires.bulkAdd(normalizedRepertoires);
-      await db.nodes.bulkAdd(normalizedNodes);
-      if (folders.length > 0) {
-        await db.folders.bulkAdd(folders);
-      }
+      await db.repertoires.bulkAdd(repertoires);
+      await db.nodes.bulkAdd(nodes);
+      await db.folders.bulkAdd(folders);
     });
 
-    const [repertoireList, folderList] = await Promise.all([
-      loadRepertoireList(),
-      db.folders.orderBy('sortOrder').toArray(),
-    ]);
+    const { repertoireList, folderList } = await loadLists();
     if (repertoireList.length > 0) {
       const { repertoire, nodesMap } = await loadRepertoire(repertoireList[0].id);
       setState((prev) => ({
@@ -612,7 +594,8 @@ export function RepertoireProvider({ children }: { children: ReactNode }) {
     moveRepertoireToFolder,
     refreshFolderList,
     exportData,
-    importData,
+    addLibrary,
+    replaceLibrary,
     setContextMenu,
     setEditingNodeId,
   };
