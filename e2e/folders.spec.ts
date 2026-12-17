@@ -110,6 +110,21 @@ test('delete folder moves graphs to uncategorized', async ({ page }) => {
   await expect(page.locator('[data-testid="graph-card"]')).toHaveCount(totalCards);
 });
 
+test('Escape closes the delete dialog and keeps the folder', async ({ page }) => {
+  await page.getByTestId('new-folder-btn').click();
+  await page.getByPlaceholder('Folder name...').fill('Keep me');
+  await page.getByRole('button', { name: 'Create' }).click();
+
+  const folder = page.locator('[data-testid^="folder-section-"]').filter({ hasText: 'Keep me' });
+  await folder.locator('[data-testid^="folder-menu-"]').click();
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByRole('dialog', { name: 'Delete Folder' })).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Delete Folder' })).toHaveCount(0);
+  await expect(folder).toHaveCount(1);
+});
+
 test('rename folder via menu', async ({ page }) => {
   // Create a folder
   await page.getByTestId('new-folder-btn').click();

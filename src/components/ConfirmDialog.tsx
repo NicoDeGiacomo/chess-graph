@@ -1,4 +1,4 @@
-import { useEffect, useCallback } from 'react';
+import { useDialogKeys } from '../hooks/useDialogKeys.ts';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -18,20 +18,9 @@ function ConfirmDialogInner({
   onConfirm,
   onClose,
 }: Omit<ConfirmDialogProps, 'open'>) {
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopImmediatePropagation();
-        onClose();
-      }
-    },
-    [onClose],
-  );
-
-  useEffect(() => {
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [handleKeyDown]);
+  useDialogKeys((e) => {
+    if (e.key === 'Escape') onClose();
+  });
 
   const confirmClasses =
     confirmStyle === 'red'

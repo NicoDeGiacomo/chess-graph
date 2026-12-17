@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useDialogKeys } from '../hooks/useDialogKeys.ts';
 import { useRepertoire } from '../hooks/useRepertoire.tsx';
 import { useUndoRedo } from '../hooks/useUndoRedo.tsx';
 import { importPgn, type ImportStats } from '../utils/pgnImport.ts';
@@ -23,20 +24,9 @@ function ImportPgnDialogInner({ onClose }: { onClose: () => void }) {
     textareaRef.current?.focus();
   }, []);
 
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopImmediatePropagation();
-        onClose();
-      }
-    },
-    [onClose],
-  );
-
-  useEffect(() => {
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [handleKeyDown]);
+  useDialogKeys((e) => {
+    if (e.key === 'Escape') onClose();
+  });
 
   const handleImport = async () => {
     if (!pgnText.trim() || !state.repertoire) return;

@@ -1,10 +1,19 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import { useDialogKeys } from '../hooks/useDialogKeys.ts';
 import { useRepertoire } from '../hooks/useRepertoire.tsx';
 import { useUndoRedo } from '../hooks/useUndoRedo.tsx';
 import type { RepertoireNode } from '../types/index.ts';
 
 function EditNodeForm({ node, onSave, onClose }: { node: RepertoireNode; onSave: (comment: string) => void; onClose: () => void }) {
   const [comment, setComment] = useState(node.comment);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useDialogKeys((e) => {
+    // These keys belong to the text field. On a button, for example, Ctrl+Enter must not save
+    if (e.target !== textareaRef.current) return;
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) onSave(comment);
+    if (e.key === 'Escape') onClose();
+  });
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ backgroundColor: 'var(--color-overlay)' }} onClick={onClose}>
@@ -13,15 +22,12 @@ function EditNodeForm({ node, onSave, onClose }: { node: RepertoireNode; onSave:
           Edit Comment — {node.move || 'Start'}
         </h3>
         <textarea
+          ref={textareaRef}
           autoFocus
           className="w-full bg-page border border-border rounded p-2 text-sm text-primary outline-none focus:border-blue-500 resize-none"
           rows={4}
           value={comment}
           onChange={(e) => setComment(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) onSave(comment);
-            if (e.key === 'Escape') onClose();
-          }}
           placeholder="Add a comment about this position..."
         />
         <div className="flex justify-end gap-2 mt-3">
