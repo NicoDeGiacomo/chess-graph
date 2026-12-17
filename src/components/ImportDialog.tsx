@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useLayoutEffect, useCallback } from 'react';
 import { liveQuery } from 'dexie';
 import { db } from '../db/index.ts';
 
@@ -45,7 +45,8 @@ export function ImportDialog({ incoming, onAdd, onReplace, onClose }: ImportDial
 
   // The editor listens for arrow keys and undo anywhere in the page. Catch every key before it
   // does, and not only inside the dialog, which loses focus when saving disables its buttons.
-  useEffect(() => {
+  // A layout effect, because a normal one would start a moment after the dialog shows.
+  useLayoutEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       e.stopPropagation();
       if (e.key === 'Escape') close();

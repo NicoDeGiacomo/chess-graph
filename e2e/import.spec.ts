@@ -222,6 +222,29 @@ test('keys pressed in the dialog do not reach the graph behind it', async ({ pag
   await expect(fen).not.toHaveText(before!);
 });
 
+test('a key pressed the moment the dialog shows does not reach the graph', async ({ page }) => {
+  await page.getByRole('link', { name: 'Back to all graphs' }).click();
+  await openGraph(page, '1.e4 Repertoire');
+  const fen = page.locator('aside').getByText(/ [wb] [KQkq-]+ /).first();
+  const before = await fen.textContent();
+
+  // Runs as soon as the dialog is in the page, which is sooner than Playwright can press a key
+  await page.evaluate(() => {
+    new MutationObserver((_, observer) => {
+      const dialog = document.querySelector('[role="dialog"]');
+      if (!dialog) return;
+      observer.disconnect();
+      dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      document.body.dataset.keyPressed = 'true';
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await chooseFile(page, coachExport());
+  await expect(dialog(page)).toBeVisible();
+  await expect(page.locator('body')).toHaveAttribute('data-key-pressed', 'true');
+  await page.waitForTimeout(300);
+  await expect(fen).toHaveText(before!);
+});
+
 // ─── Add to my graphs ─────────────────────────────────────────────────
 
 test('adding keeps the person\'s own graphs and brings in every graph from the file', async ({ page }) => {
