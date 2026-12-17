@@ -102,9 +102,16 @@ test.describe('phone, with moves in the graph', () => {
 
   test('arrow keys move through the menu and not through the graph', async ({ page }) => {
     await resetAndEnterEditor(page, '1.e4 Repertoire');
-    // Go to a node that has siblings, where the down key would select another node
-    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
     const fen = page.locator('aside').getByText(/ [wb] [KQkq-]+ /).first();
+    const start = await fen.textContent();
+    // The graph shows just before the page listens for keys, and a key pressed in between does nothing
+    await expect(async () => {
+      await page.keyboard.press('ArrowRight');
+      await expect(fen).not.toHaveText(start!, { timeout: 1000 });
+    }).toPass();
+    // Go to a node that has siblings, where the down key would select another node
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+    await expect(fen).toHaveText(/ w .* 3$/);
     const before = await fen.textContent();
 
     await menuButton(page).click();

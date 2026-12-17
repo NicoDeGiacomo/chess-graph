@@ -79,8 +79,9 @@ test('Get Started CTA navigates to repertoires', async ({ page }) => {
   // Scroll to bottom to find the CTA
   const cta = page.getByRole('link', { name: 'Get Started' });
   await cta.click();
-  await expect(page.getByText('My Graphs')).toBeVisible({ timeout: 5000 });
-  expect(page.url()).toContain('/repertoires');
+  // The Features page says "My Graphs" too, so wait for the other page's heading
+  await expect(page.getByRole('heading', { name: 'My Graphs' })).toBeVisible();
+  await expect(page).toHaveURL('/repertoires');
 });
 
 test('logo links back to home', async ({ page }) => {
