@@ -9,9 +9,19 @@ import { ImportPgnDialog } from './ImportPgnDialog.tsx';
 import { ThemeToggle } from './ThemeToggle.tsx';
 import { NO_GRAPHS_ERROR, validateImportData } from '../utils/importValidation.ts';
 import { libraryFromExport, type Library } from '../utils/library.ts';
+import { exportPgn, pgnFileName } from '../utils/pgnExport.ts';
 import type { ExportData } from '../types/index.ts';
 
 const IMPORT_ERROR = 'Failed to import. Please check the file format.';
+
+function downloadFile(contents: string, fileName: string, type: string) {
+  const url = URL.createObjectURL(new Blob([contents], { type }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 interface EditorTopBarProps {
   panelOpen: boolean;
@@ -43,13 +53,20 @@ export function EditorTopBar({ panelOpen, onTogglePanel }: EditorTopBarProps) {
 
   const handleExport = async () => {
     const data = await exportData();
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `chess-graph-export-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadFile(
+      JSON.stringify(data, null, 2),
+      `chess-graph-export-${new Date().toISOString().slice(0, 10)}.json`,
+      'application/json',
+    );
+  };
+
+  const handleExportPgn = () => {
+    if (!repertoire) return;
+    downloadFile(
+      exportPgn(repertoire, state.nodesMap),
+      pgnFileName(repertoire.name),
+      'application/x-chess-pgn',
+    );
   };
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -112,6 +129,7 @@ export function EditorTopBar({ panelOpen, onTogglePanel }: EditorTopBarProps) {
     { label: 'Export', onSelect: handleExport },
     { label: 'Import', onSelect: () => fileInputRef.current?.click() },
     { label: 'Import PGN', onSelect: () => setShowPgnImport(true) },
+    { label: 'Export PGN', onSelect: handleExportPgn },
     { label: 'Clear', onSelect: () => setShowClearConfirm(true), danger: true },
     { label: 'Delete', onSelect: () => setShowDeleteConfirm(true), danger: true },
   ];
@@ -260,6 +278,15 @@ export function EditorTopBar({ panelOpen, onTogglePanel }: EditorTopBarProps) {
             data-testid="import-pgn-btn"
           >
             Import PGN
+          </button>
+
+          {/* Export PGN */}
+          <button
+            className="text-xs text-tertiary hover:text-secondary"
+            onClick={handleExportPgn}
+            title="Download this graph as a PGN file"
+          >
+            Export PGN
           </button>
 
           <div className="h-4 w-px bg-border" />

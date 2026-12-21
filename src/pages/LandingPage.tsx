@@ -38,7 +38,7 @@ const features = [
   {
     title: 'PGN Import & Export',
     description:
-      'Bring in games from any source via JSON export, or back up your graphs anytime.',
+      'Import games from any PGN file. Export a graph as PGN with its variations and comments, or back up all your graphs anytime.',
     icon: (
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-8 h-8" aria-hidden="true">
         <path d="M12 3v12m0 0l-4-4m4 4l4-4" />

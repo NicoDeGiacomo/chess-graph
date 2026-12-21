@@ -57,7 +57,16 @@ export function importPgn(
   for (let gameIdx = 0; gameIdx < games.length; gameIdx++) {
     const game = games[gameIdx];
     stats.gamesProcessed++;
+    addCommentIfNone(rootNodeId, game.comment);
     walkMoves(game.moves, rootNodeId, gameIdx + 1);
+  }
+
+  /** Comments the node, unless it has a comment already. */
+  function addCommentIfNone(nodeId: string, comment: string) {
+    const node = nodesMap.get(nodeId);
+    if (node && !node.comment && comment) {
+      nodesMap.set(nodeId, { ...node, comment });
+    }
   }
 
   function walkMoves(moves: PgnMove[], parentNodeId: string, gameNum: number) {
@@ -97,11 +106,7 @@ export function importPgn(
       if (existingChildId) {
         // Reuse existing node
         stats.nodesReused++;
-        const existingChild = nodesMap.get(existingChildId)!;
-        // Merge comment if existing is empty and PGN has one
-        if (!existingChild.comment && pgnMove.comment) {
-          nodesMap.set(existingChildId, { ...existingChild, comment: pgnMove.comment });
-        }
+        addCommentIfNone(existingChildId, pgnMove.comment);
         // Process RAVs from parent perspective
         for (const variation of pgnMove.variations) {
           walkMoves(variation, currentParentId, gameNum);
@@ -114,6 +119,7 @@ export function importPgn(
       const existingTransEdge = parentNode.transpositionEdges.find((te) => te.move === result.san);
       if (existingTransEdge) {
         stats.nodesReused++;
+        addCommentIfNone(existingTransEdge.targetId, pgnMove.comment);
         // Process RAVs from parent perspective
         for (const variation of pgnMove.variations) {
           walkMoves(variation, currentParentId, gameNum);
@@ -151,6 +157,7 @@ export function importPgn(
           transpositionEdges: [...parentNode.transpositionEdges, newEdge],
         };
         nodesMap.set(currentParentId, updatedParent);
+        addCommentIfNone(transpositionNode.id, pgnMove.comment);
 
         // Process RAVs from parent perspective
         for (const variation of pgnMove.variations) {

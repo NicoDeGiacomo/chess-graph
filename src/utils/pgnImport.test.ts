@@ -30,6 +30,11 @@ function emptyMap(): Map<string, RepertoireNode> {
   return new Map([[ROOT_ID, root]]);
 }
 
+/** Each node that has a comment, as its move and the comment. */
+function commentedMoves(nodesMap: Map<string, RepertoireNode>) {
+  return [...nodesMap.values()].filter((n) => n.comment).map((n) => [n.move, n.comment]);
+}
+
 describe('importPgn', () => {
   describe('mainline import', () => {
     it('imports a simple mainline into empty graph', () => {
@@ -142,6 +147,23 @@ describe('importPgn', () => {
       const second = importPgn('1. Nf3 Nc6 2. e4 e5 *', first.nodesMap, ROOT_ID, REP_ID);
       expect(second.stats.transpositionsFound).toBeGreaterThan(0);
     });
+
+    it("gives a transposing move's comment to the position it reaches, when that has none", () => {
+      const first = importPgn('1. e4 e5 2. Nf3 Nc6 *', emptyMap(), ROOT_ID, REP_ID);
+      const second = importPgn('1. Nf3 Nc6 2. e4 e5 {Same position} *', first.nodesMap, ROOT_ID, REP_ID);
+      // And through the transposition the graph has now
+      const third = importPgn('1. Nf3 Nc6 2. e4 e5 {Another} *', second.nodesMap, ROOT_ID, REP_ID);
+
+      expect(commentedMoves(third.nodesMap)).toEqual([['Nc6', 'Same position']]);
+    });
+
+    it('gives the comment through a transposition the graph already has', () => {
+      const first = importPgn('1. e4 e5 2. Nf3 Nc6 *', emptyMap(), ROOT_ID, REP_ID);
+      const second = importPgn('1. Nf3 Nc6 2. e4 e5 *', first.nodesMap, ROOT_ID, REP_ID);
+      const third = importPgn('1. Nf3 Nc6 2. e4 e5 {Same position} *', second.nodesMap, ROOT_ID, REP_ID);
+
+      expect(commentedMoves(third.nodesMap)).toEqual([['Nc6', 'Same position']]);
+    });
   });
 
   describe('comment import', () => {
@@ -152,6 +174,17 @@ describe('importPgn', () => {
       expect(e4.comment).toBe('Best by test');
       const e5 = result.nodesMap.get(e4.childIds[0])!;
       expect(e5.comment).toBe('Solid reply');
+    });
+
+    it('gives the comment before the first move to the start position', () => {
+      const result = importPgn('[Event "x"]\n\n{For White} 1. e4 *', emptyMap(), ROOT_ID, REP_ID);
+      expect(result.nodesMap.get(ROOT_ID)!.comment).toBe('For White');
+    });
+
+    it('keeps the start position comment it already has', () => {
+      const map = new Map([[ROOT_ID, makeRoot({ comment: 'Mine' })]]);
+      const result = importPgn('{Theirs} 1. e4 *', map, ROOT_ID, REP_ID);
+      expect(result.nodesMap.get(ROOT_ID)!.comment).toBe('Mine');
     });
   });
 

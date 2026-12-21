@@ -34,14 +34,21 @@ test('all 9 section headings are visible', async ({ page }) => {
     'Move Input',
     'Keyboard Shortcuts',
     'Node Customization',
-    'PGN Import',
-    'Export & Import',
+    'PGN Import & Export',
+    'Library Export & Import',
     'Repertoire Management',
     'Additional Features',
   ];
   for (const heading of headings) {
-    await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
   }
+});
+
+test('the PGN section says how to export a graph as PGN', async ({ page }) => {
+  await page.goto('/features');
+  const section = page.locator('section#pgn-import');
+  await expect(section.getByRole('heading', { name: 'Export', exact: true })).toBeVisible();
+  await expect(section).toContainText('Export PGN');
 });
 
 test('keyboard shortcuts table has kbd elements', async ({ page }) => {

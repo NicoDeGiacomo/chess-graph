@@ -12,7 +12,7 @@ A chess opening repertoire builder that visualizes game trees as interactive nod
 - **Node annotations** — add comments, tags, and colors to any position
 - **Transposition linking** — connect nodes that reach the same position via different move orders
 - **Context menu actions** — right-click nodes to edit, delete, change color, tag, or link transpositions
-- **PGN import/export** — share repertoires as PGN files
+- **PGN import/export** — import games from PGN, and export a graph as a PGN file with its variations and comments
 - **Local persistence** — all data stored client-side in IndexedDB (no account required)
 - **Minimap** — overview of the full graph in the corner
 

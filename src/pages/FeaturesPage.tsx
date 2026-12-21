@@ -9,8 +9,8 @@ const sections = [
   { id: 'move-input', title: 'Move Input' },
   { id: 'keyboard-shortcuts', title: 'Keyboard Shortcuts' },
   { id: 'node-customization', title: 'Node Customization' },
-  { id: 'pgn-import', title: 'PGN Import' },
-  { id: 'export-import', title: 'Export & Import' },
+  { id: 'pgn-import', title: 'PGN Import & Export' },
+  { id: 'export-import', title: 'Library Export & Import' },
   { id: 'repertoire-management', title: 'Repertoire Management' },
   { id: 'additional', title: 'Additional Features' },
 ] as const;
@@ -294,14 +294,14 @@ export function FeaturesPage() {
           </div>
         </section>
 
-        {/* 6. PGN Import */}
+        {/* 6. PGN Import & Export */}
         <section id="pgn-import">
           <h2 className="text-2xl font-bold mb-6 flex items-center gap-3">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-7 h-7 text-blue-400 shrink-0" aria-hidden="true">
               <path d="M12 3v12m0 0l-4-4m4 4l4-4" />
               <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
             </svg>
-            PGN Import
+            PGN Import &amp; Export
           </h2>
           <div className="bg-card border border-border-subtle rounded-xl p-6">
             <FeatureScreenshot
@@ -309,9 +309,10 @@ export function FeaturesPage() {
               alt="PGN import dialog with text area and file upload"
             />
             <p className="text-sm text-tertiary mb-4">
-              Import games from any PGN source to quickly build your repertoire.
+              Import games from any PGN source to quickly build your repertoire, and export a graph as a standard PGN file.
             </p>
-            <ul className="text-sm text-tertiary space-y-2 list-disc list-inside">
+            <h3 className="text-base font-semibold mb-3">Import</h3>
+            <ul className="text-sm text-tertiary space-y-2 list-disc list-inside mb-4">
               <li><strong className="text-secondary">Paste PGN text</strong> directly into the text area</li>
               <li><strong className="text-secondary">Upload a .pgn file</strong> from your computer</li>
               <li><strong className="text-secondary">Multiple games</strong> are supported in a single import</li>
@@ -320,10 +321,18 @@ export function FeaturesPage() {
               <li><strong className="text-secondary">Import summary</strong> shows new nodes, merged nodes, and transpositions created</li>
               <li><strong className="text-secondary">Error reporting</strong> — invalid moves are reported by game number and move, while valid moves are still imported</li>
             </ul>
+            <h3 className="text-base font-semibold mb-3">Export</h3>
+            <ul className="text-sm text-tertiary space-y-2 list-disc list-inside">
+              <li>Click <strong className="text-secondary">Export PGN</strong> in the top bar to download the open graph as one PGN game, in a <code className="text-secondary">.pgn</code> file named after the graph</li>
+              <li><strong className="text-secondary">Variations</strong> — the first move from each position is the main line, and the other moves are variations</li>
+              <li><strong className="text-secondary">Comments</strong> are kept, including the one on the starting position</li>
+              <li><strong className="text-secondary">Transpositions</strong> — a move that transposes ends its line. The moves after it are in the other line that reaches the same position</li>
+              <li>Colors, tags, arrows and highlighted squares have no place in PGN, so they stay in Chess Graph</li>
+            </ul>
           </div>
         </section>
 
-        {/* 7. Export & Import */}
+        {/* 7. Library Export & Import */}
         <section id="export-import">
           <h2 className="text-2xl font-bold mb-6 flex items-center gap-3">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-7 h-7 text-blue-400 shrink-0" aria-hidden="true">
@@ -331,7 +340,7 @@ export function FeaturesPage() {
               <polyline points="7 10 12 15 17 10" />
               <line x1="12" y1="15" x2="12" y2="3" />
             </svg>
-            Export &amp; Import
+            Library Export &amp; Import
           </h2>
           <div className="bg-card border border-border-subtle rounded-xl p-6">
             <p className="text-sm text-tertiary mb-4">

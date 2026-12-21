@@ -190,6 +190,20 @@ describe('parsePgn', () => {
       expect(result.games[0].moves).toEqual([]);
     });
 
+    it('reads header values with brackets and escaped quotes and backslashes', () => {
+      const result = parsePgn('[Event "Sicilian [all] \\"lines\\" C:\\\\rep"]\n[Site "?"]\n\n1. e4 *');
+      expect(result.games).toHaveLength(1);
+      expect(result.games[0].headers).toEqual({ Event: 'Sicilian [all] "lines" C:\\rep', Site: '?' });
+      expect(result.games[0].moves.map((m) => m.san)).toEqual(['e4']);
+    });
+
+    it('still reads a header whose quote is never closed', () => {
+      const result = parsePgn('[Event "Broken]\n[Site "x"] [Round "1"]\n1. e4 *');
+      expect(result.games).toHaveLength(1);
+      expect(result.games[0].headers).toEqual({ Site: 'x', Round: '1' });
+      expect(result.games[0].moves.map((m) => m.san)).toEqual(['e4']);
+    });
+
     it('parses simple mainline', () => {
       const result = parsePgn('1. e4 e5 2. Nf3 Nc6 *');
       expect(result.games).toHaveLength(1);

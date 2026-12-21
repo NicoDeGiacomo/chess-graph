@@ -16,6 +16,9 @@ async function resetAndEnterEditor(page: Page, graphName: string) {
 const menuButton = (page: Page) => page.getByRole('button', { name: 'Graph actions' });
 const menu = (page: Page) => page.getByRole('menu', { name: 'Graph actions' });
 
+/** The actions wide screens show in the bar itself */
+const barActions = ['Rename', 'Clear', 'Delete', 'Export', 'Import', 'Import PGN', 'Export PGN'];
+
 async function chooseAction(page: Page, name: string) {
   await menuButton(page).click();
   await menu(page).getByRole('menuitem', { name, exact: true }).click();
@@ -58,7 +61,7 @@ test.describe('phone', () => {
   test('the menu opens fully on screen and holds every action', async ({ page }) => {
     await menuButton(page).click();
     await expect(menu(page).getByRole('menuitem')).toHaveText([
-      'Rename', 'Export', 'Import', 'Import PGN', 'Clear', 'Delete',
+      'Rename', 'Export', 'Import', 'Import PGN', 'Export PGN', 'Clear', 'Delete',
     ]);
     await expect(menu(page)).toBeInViewport({ ratio: 1 });
   });
@@ -117,7 +120,7 @@ test.describe('phone, with moves in the graph', () => {
     await menuButton(page).click();
     await expect(menu(page).getByRole('menuitem', { name: 'Rename' })).toBeFocused();
     await page.keyboard.press('ArrowDown');
-    await expect(menu(page).getByRole('menuitem', { name: 'Export' })).toBeFocused();
+    await expect(menu(page).getByRole('menuitem', { name: 'Export', exact: true })).toBeFocused();
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('ArrowUp');
     await expect(menu(page).getByRole('menuitem', { name: 'Delete' })).toBeFocused();
@@ -138,7 +141,22 @@ test.describe('phone, with moves in the graph', () => {
 test('wide screens show the actions in the bar and no menu', async ({ page }) => {
   await resetAndEnterEditor(page, 'My Initial Graph');
   await expect(menuButton(page)).toBeHidden();
-  for (const name of ['Rename', 'Clear', 'Delete', 'Export', 'Import', 'Import PGN']) {
+  for (const name of barActions) {
     await expect(page.locator('header').getByRole('button', { name, exact: true })).toBeVisible();
+  }
+});
+
+test('the bar fits the narrowest screen that shows the actions in it', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await resetAndEnterEditor(page, 'My Initial Graph');
+  await page.locator('header').getByRole('button', { name: 'Rename', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Graph name' }).fill('Najdorf Sicilian with every sideline I have ever played');
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  const header = page.locator('header');
+  await expect(header).toContainText('Najdorf Sicilian');
+  expect(await header.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  for (const name of barActions) {
+    await expect(header.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
   }
 });

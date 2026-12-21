@@ -23,6 +23,8 @@ export interface PgnMove {
 
 export interface PgnGame {
   headers: Record<string, string>;
+  /** The comment before the first move, about the position the game starts from */
+  comment: string;
   moves: PgnMove[];
 }
 
@@ -66,7 +68,7 @@ export function tokenize(pgn: string): PgnToken[] {
 
     // Header: [Key "Value"]
     if (ch === '[') {
-      const end = pgn.indexOf(']', i);
+      const end = headerEnd(pgn, i);
       if (end !== -1) {
         tokens.push({ type: 'HEADER', value: pgn.slice(i, end + 1) });
         i = end + 1;
@@ -185,10 +187,27 @@ export function tokenize(pgn: string): PgnToken[] {
   return tokens;
 }
 
+/**
+ * Where the header that opens at `start` closes: the first ']' outside its
+ * quoted value, in which \" and \\ stand for a quote and a backslash. If the
+ * line ends first, the first ']' at all.
+ */
+function headerEnd(pgn: string, start: number): number {
+  let inValue = false;
+  for (let j = start + 1; j < pgn.length; j++) {
+    const ch = pgn[j];
+    if (ch === '\n' || ch === '\r') break;
+    if (inValue && ch === '\\') j++;
+    else if (ch === '"') inValue = !inValue;
+    else if (ch === ']' && !inValue) return j;
+  }
+  return pgn.indexOf(']', start);
+}
+
 function parseHeader(headerToken: string): [string, string] | null {
   const match = headerToken.match(/^\[(\S+)\s+"(.*)"\]$/);
   if (!match) return null;
-  return [match[1], match[2]];
+  return [match[1], match[2].replace(/\\(["\\])/g, '$1')];
 }
 
 export function parsePgn(pgn: string): PgnParseResult {
@@ -325,6 +344,11 @@ export function parsePgn(pgn: string): PgnParseResult {
       }
     }
 
+    const comments: string[] = [];
+    while (peek()?.type === 'COMMENT') {
+      comments.push(advance()!.value);
+    }
+
     // Parse movetext
     const moves = parseMovetext();
 
@@ -335,7 +359,7 @@ export function parsePgn(pgn: string): PgnParseResult {
 
     // Only add a game if we found headers or moves
     if (Object.keys(headers).length > 0 || moves.length > 0) {
-      games.push({ headers, moves });
+      games.push({ headers, comment: comments.join(' '), moves });
     }
   }
 
