@@ -20,6 +20,24 @@ async function play(page: Page, ...moves: [string, string][]) {
   }
 }
 
+/** The number of nodes of the open graph that are saved in the browser's database. */
+async function savedNodeCount(page: Page): Promise<number> {
+  const repertoireId = page.url().split('/repertoire/')[1];
+  return page.evaluate((id) => new Promise<number>((resolve, reject) => {
+    const req = indexedDB.open('chess-graph');
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      const getAll = db.transaction('nodes', 'readonly').objectStore('nodes').getAll();
+      getAll.onsuccess = () => {
+        db.close();
+        resolve((getAll.result as { repertoireId: string }[]).filter((n) => n.repertoireId === id).length);
+      };
+      getAll.onerror = () => reject(getAll.error);
+    };
+  }), repertoireId);
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/repertoires');
   await page.evaluate(() => new Promise<void>((resolve, reject) => {
@@ -65,6 +83,8 @@ test('the deleted node stays deleted after a reload', async ({ page }) => {
 
   await page.keyboard.press('Backspace');
   await expect(nodes(page)).toHaveCount(1);
+  // The graph is saved in the background, and a reload straight away can come before the save
+  await expect.poll(() => savedNodeCount(page)).toBe(1);
   await page.reload();
   await expect(nodes(page).first()).toBeVisible();
   await expect(nodes(page)).toHaveCount(1);
