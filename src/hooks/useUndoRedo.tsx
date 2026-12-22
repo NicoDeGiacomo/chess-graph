@@ -9,16 +9,27 @@ import {
 } from 'react';
 import { useRepertoire, type RepertoireState } from './useRepertoire.tsx';
 import type { RepertoireNode } from '../types/index.ts';
+import { findMoveTarget } from '../utils/nodes.ts';
 
 const MAX_STACK_SIZE = 50;
 
 type NodesSnapshot = Map<string, RepertoireNode>;
 
+type NodeUpdates = Partial<Pick<RepertoireNode, 'comment' | 'color' | 'tags'>>;
+
+/** Whether `updates` would give `node` a value it doesn't have already. */
+function changesNode(node: RepertoireNode, updates: NodeUpdates): boolean {
+  // The fields are text or lists of text, so the same value gives the same JSON
+  return (Object.keys(updates) as (keyof NodeUpdates)[]).some(
+    (field) => JSON.stringify(updates[field]) !== JSON.stringify(node[field]),
+  );
+}
+
 interface UndoRedoContextValue {
   addChildNode: (parentId: string, move: string, fen: string) => Promise<void>;
   deleteNode: (nodeId: string) => Promise<void>;
   clearGraph: () => Promise<void>;
-  updateNode: (nodeId: string, updates: Partial<Pick<RepertoireNode, 'comment' | 'color' | 'tags'>>) => Promise<void>;
+  updateNode: (nodeId: string, updates: NodeUpdates) => Promise<void>;
   removeTranspositionEdge: (nodeId: string, targetId: string) => Promise<void>;
   replaceNodesMap: (nodesMap: Map<string, RepertoireNode>) => Promise<void>;
   undo: () => void;
@@ -61,7 +72,12 @@ export function UndoRedoProvider({ children }: { children: ReactNode }) {
     setRedoStack([]);
   }
 
-  const pushUndo = useCallback((snapshot: NodesSnapshot) => {
+  /**
+   * Saves the graph as it is now as the next undo step. Call it only before a change that alters
+   * the graph: Ctrl+Z on a step that left the graph as it was would seem to do nothing.
+   */
+  const pushUndo = useCallback(() => {
+    const snapshot = new Map(stateRef.current.nodesMap);
     setUndoStack((prev) => {
       const next = [...prev, snapshot];
       if (next.length > MAX_STACK_SIZE) next.shift();
@@ -71,38 +87,40 @@ export function UndoRedoProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const wrappedAddChildNode = useCallback(async (parentId: string, move: string, fen: string) => {
-    const snapshot = new Map(stateRef.current.nodesMap);
-    pushUndo(snapshot);
+    const { nodesMap } = stateRef.current;
+    const parent = nodesMap.get(parentId);
+    // A move the graph already has only goes to its node
+    if (parent && !findMoveTarget(parent, move, nodesMap)) pushUndo();
     await repertoire.addChildNode(parentId, move, fen);
   }, [repertoire, pushUndo]);
 
   const wrappedDeleteNode = useCallback(async (nodeId: string) => {
-    const snapshot = new Map(stateRef.current.nodesMap);
-    pushUndo(snapshot);
+    // The root can't be deleted
+    if (stateRef.current.nodesMap.get(nodeId)?.parentId) pushUndo();
     await repertoire.deleteNode(nodeId);
   }, [repertoire, pushUndo]);
 
   const wrappedClearGraph = useCallback(async () => {
-    const snapshot = new Map(stateRef.current.nodesMap);
-    pushUndo(snapshot);
+    const { nodesMap, repertoire: current } = stateRef.current;
+    const root = current ? nodesMap.get(current.rootNodeId) : undefined;
+    if (root && root.childIds.length > 0) pushUndo();
     await repertoire.clearGraph();
   }, [repertoire, pushUndo]);
 
-  const wrappedUpdateNode = useCallback(async (nodeId: string, updates: Partial<Pick<RepertoireNode, 'comment' | 'color' | 'tags'>>) => {
-    const snapshot = new Map(stateRef.current.nodesMap);
-    pushUndo(snapshot);
+  const wrappedUpdateNode = useCallback(async (nodeId: string, updates: NodeUpdates) => {
+    const node = stateRef.current.nodesMap.get(nodeId);
+    if (node && changesNode(node, updates)) pushUndo();
     await repertoire.updateNode(nodeId, updates);
   }, [repertoire, pushUndo]);
 
   const wrappedRemoveTranspositionEdge = useCallback(async (nodeId: string, targetId: string) => {
-    const snapshot = new Map(stateRef.current.nodesMap);
-    pushUndo(snapshot);
+    const node = stateRef.current.nodesMap.get(nodeId);
+    if (node?.transpositionEdges.some((te) => te.targetId === targetId)) pushUndo();
     await repertoire.removeTranspositionEdge(nodeId, targetId);
   }, [repertoire, pushUndo]);
 
   const wrappedReplaceNodesMap = useCallback(async (nodesMap: Map<string, RepertoireNode>) => {
-    const snapshot = new Map(stateRef.current.nodesMap);
-    pushUndo(snapshot);
+    pushUndo();
     await repertoire.replaceNodesMap(nodesMap);
   }, [repertoire, pushUndo]);
 

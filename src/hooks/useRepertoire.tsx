@@ -20,6 +20,7 @@ import type {
 } from '../types/index.ts';
 import { NODE_COLORS } from '../types/index.ts';
 import { positionKey, findTransposition } from '../utils/fen.ts';
+import { findMoveTarget } from '../utils/nodes.ts';
 import { copyLibrary, type Library } from '../utils/library.ts';
 import { sortByLastEdited } from '../utils/repertoires.ts';
 
@@ -149,18 +150,10 @@ export function RepertoireProvider({ children }: { children: ReactNode }) {
       const parent = prev.nodesMap.get(parentId);
       if (!parent || !prev.repertoire) return prev;
 
-      // Check for existing child with same move
-      const existingChild = parent.childIds
-        .map((cid) => prev.nodesMap.get(cid))
-        .find((c) => c && c.move === move);
-      if (existingChild) {
-        return { ...prev, selectedNodeId: existingChild.id };
-      }
-
-      // Check for existing transposition edge with same move
-      const existingTransposition = parent.transpositionEdges.find((te) => te.move === move);
-      if (existingTransposition) {
-        return { ...prev, selectedNodeId: existingTransposition.targetId };
+      // A move the graph already has only goes to its node
+      const existingTarget = findMoveTarget(parent, move, prev.nodesMap);
+      if (existingTarget) {
+        return { ...prev, selectedNodeId: existingTarget };
       }
 
       // Check if this position already exists (transposition detection)

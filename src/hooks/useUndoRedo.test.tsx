@@ -55,6 +55,13 @@ function makeNode(id: string, parentId: string | null = null): RepertoireNode {
   };
 }
 
+/** Puts a node in the graph, as a child of `parentId` reached by `move`. */
+function addToGraph(id: string, parentId: string, move: string) {
+  const parent = mockState.nodesMap.get(parentId)!;
+  mockState.nodesMap.set(parentId, { ...parent, childIds: [...parent.childIds, id] });
+  mockState.nodesMap.set(id, { ...makeNode(id, parentId), move });
+}
+
 function wrapper({ children }: { children: ReactNode }) {
   return <UndoRedoProvider>{children}</UndoRedoProvider>;
 }
@@ -167,6 +174,7 @@ describe('useUndoRedo', () => {
   });
 
   it('wraps deleteNode with snapshot', async () => {
+    addToGraph('node-1', 'root', 'e4');
     const { result } = renderHook(() => useUndoRedo(), { wrapper });
 
     await act(async () => {
@@ -178,6 +186,7 @@ describe('useUndoRedo', () => {
   });
 
   it('wraps clearGraph with snapshot', async () => {
+    addToGraph('node-1', 'root', 'e4');
     const { result } = renderHook(() => useUndoRedo(), { wrapper });
 
     await act(async () => {
@@ -264,6 +273,10 @@ describe('useUndoRedo', () => {
   });
 
   it('wraps removeTranspositionEdge with snapshot', async () => {
+    addToGraph('node-1', 'root', 'e4');
+    addToGraph('target-1', 'root', 'd4');
+    const node = mockState.nodesMap.get('node-1')!;
+    mockState.nodesMap.set('node-1', { ...node, transpositionEdges: [{ targetId: 'target-1', move: 'd4' }] });
     const { result } = renderHook(() => useUndoRedo(), { wrapper });
 
     await act(async () => {
@@ -272,5 +285,97 @@ describe('useUndoRedo', () => {
 
     expect(mockRemoveTranspositionEdge).toHaveBeenCalledWith('node-1', 'target-1');
     expect(result.current.canUndo).toBe(true);
+  });
+
+  // Ctrl+Z on such a step would seem to do nothing
+  describe('changes that leave the graph as it was', () => {
+    it('adds no undo step for a move the graph already has, which only goes to its node', async () => {
+      addToGraph('e4', 'root', 'e4');
+      const { result } = renderHook(() => useUndoRedo(), { wrapper });
+
+      await act(async () => {
+        await result.current.addChildNode('root', 'e4', 'fen');
+      });
+
+      expect(mockAddChildNode).toHaveBeenCalledWith('root', 'e4', 'fen');
+      expect(result.current.canUndo).toBe(false);
+    });
+
+    it('adds no undo step for a move that already goes to a transposition', async () => {
+      addToGraph('e4', 'root', 'e4');
+      const root = mockState.nodesMap.get('root')!;
+      mockState.nodesMap.set('root', { ...root, transpositionEdges: [{ targetId: 'e4', move: 'Nf3' }] });
+      const { result } = renderHook(() => useUndoRedo(), { wrapper });
+
+      await act(async () => {
+        await result.current.addChildNode('root', 'Nf3', 'fen');
+      });
+
+      expect(result.current.canUndo).toBe(false);
+    });
+
+    it('keeps the undone change for redo when a move only goes to its node', async () => {
+      addToGraph('d4', 'root', 'd4');
+      const { result } = renderHook(() => useUndoRedo(), { wrapper });
+      await act(async () => {
+        await result.current.addChildNode('root', 'e4', 'fen');
+      });
+      act(() => {
+        result.current.undo();
+      });
+
+      await act(async () => {
+        await result.current.addChildNode('root', 'd4', 'fen');
+      });
+
+      expect(result.current.canRedo).toBe(true);
+    });
+
+    it('adds no undo step for a comment saved unchanged or a node given the color it has', async () => {
+      addToGraph('e4', 'root', 'e4');
+      const node = mockState.nodesMap.get('e4')!;
+      mockState.nodesMap.set('e4', { ...node, comment: 'Main line', color: NODE_COLORS.GREEN, tags: ['sharp'] });
+      const { result } = renderHook(() => useUndoRedo(), { wrapper });
+
+      await act(async () => {
+        await result.current.updateNode('e4', { comment: 'Main line' });
+        await result.current.updateNode('e4', { color: NODE_COLORS.GREEN });
+        await result.current.updateNode('e4', { tags: ['sharp'] });
+      });
+
+      expect(mockUpdateNode).toHaveBeenCalledTimes(3);
+      expect(result.current.canUndo).toBe(false);
+    });
+
+    it('adds no undo step for deleting the root, which cannot be deleted', async () => {
+      const { result } = renderHook(() => useUndoRedo(), { wrapper });
+
+      await act(async () => {
+        await result.current.deleteNode('root');
+      });
+
+      expect(result.current.canUndo).toBe(false);
+    });
+
+    it('adds no undo step for clearing a graph that has only its root', async () => {
+      const { result } = renderHook(() => useUndoRedo(), { wrapper });
+
+      await act(async () => {
+        await result.current.clearGraph();
+      });
+
+      expect(result.current.canUndo).toBe(false);
+    });
+
+    it('adds no undo step for removing a transposition the node does not have', async () => {
+      addToGraph('e4', 'root', 'e4');
+      const { result } = renderHook(() => useUndoRedo(), { wrapper });
+
+      await act(async () => {
+        await result.current.removeTranspositionEdge('e4', 'root');
+      });
+
+      expect(result.current.canUndo).toBe(false);
+    });
   });
 });

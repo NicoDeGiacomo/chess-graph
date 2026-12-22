@@ -84,6 +84,34 @@ test('Ctrl+Shift+Z redoes when Shift makes the key a capital Z, as on Windows an
   await expect(page.locator('[data-testid^="rf__node-"]')).toHaveCount(2);
 });
 
+test('undo after playing a move the graph already has undoes the move before it', async ({ page }) => {
+  await dragPiece(page, 'e2', 'e4');
+  await expect(page.locator('[data-testid^="rf__node-"]')).toHaveCount(2);
+  // Back at the start, e4 again only goes to its node
+  await page.keyboard.press('ArrowLeft');
+  await dragPiece(page, 'e2', 'e4');
+  await waitForSettle(page);
+
+  await page.keyboard.press('Control+z');
+
+  await expect(page.locator('[data-testid^="rf__node-"]')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+});
+
+test('undo after giving a node the color it has undoes the change before it', async ({ page }) => {
+  await dragPiece(page, 'e2', 'e4');
+  await expect(page.locator('[data-testid^="rf__node-"]')).toHaveCount(2);
+  await dragPiece(page, 'e7', 'e5');
+  await expect(page.locator('[data-testid^="rf__node-"]')).toHaveCount(3);
+  await page.locator('[data-testid^="rf__node-"]').filter({ hasText: 'e5' }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: /Change Color/ }).click();
+  await page.getByRole('button', { name: 'Set color to Default' }).click();
+
+  await page.keyboard.press('Control+z');
+
+  await expect(page.locator('[data-testid^="rf__node-"]')).toHaveCount(2);
+});
+
 test('undo reverts deleting a node', async ({ page }) => {
   // Play e4
   await dragPiece(page, 'e2', 'e4');
