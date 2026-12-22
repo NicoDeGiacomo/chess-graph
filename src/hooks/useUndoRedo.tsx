@@ -157,7 +157,7 @@ export function UndoRedoProvider({ children }: { children: ReactNode }) {
       if (key === 'z' && !e.shiftKey) {
         e.preventDefault();
         undo();
-      } else if ((key === 'z' && e.shiftKey) || key === 'y') {
+      } else if ((key === 'z' && e.shiftKey) || (key === 'y' && !e.shiftKey)) {
         e.preventDefault();
         redo();
       }

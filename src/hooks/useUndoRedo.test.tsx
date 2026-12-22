@@ -248,6 +248,19 @@ describe('useUndoRedo', () => {
       expect(result.current.canRedo).toBe(false);
       expect(result.current.canUndo).toBe(true);
     });
+
+    it('leaves Ctrl+Shift+Y to the browser, which opens Downloads in Firefox', async () => {
+      const { result } = renderHook(() => useUndoRedo(), { wrapper });
+      await changeAndUndo(result);
+      const event = new KeyboardEvent('keydown', { key: 'Y', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true });
+
+      act(() => {
+        document.dispatchEvent(event);
+      });
+
+      expect(result.current.canRedo).toBe(true);
+      expect(event.defaultPrevented).toBe(false);
+    });
   });
 
   it('wraps removeTranspositionEdge with snapshot', async () => {
