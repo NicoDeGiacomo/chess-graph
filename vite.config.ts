@@ -22,7 +22,8 @@ export default defineConfig(({ isSsrBuild }) => ({
     environmentOptions: {
       jsdom: { url: 'http://localhost/' },
     },
-    // Node 26's inert global localStorage shadows jsdom's; install a working one
-    setupFiles: ['./src/test-setup.ts'],
+    // Node 25 and later have a global localStorage of their own. It shadows
+    // jsdom's, doesn't work without --localstorage-file, and warns when read.
+    execArgv: ['--no-experimental-webstorage'],
   },
 }))
