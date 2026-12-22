@@ -16,6 +16,8 @@ import '@xyflow/react/dist/style.css';
 import { MoveNode, CollapseProvider } from './MoveNode.tsx';
 import { TranspositionEdge } from './TranspositionEdge.tsx';
 import { useRepertoire } from '../hooks/useRepertoire.tsx';
+import { useUndoRedo } from '../hooks/useUndoRedo.tsx';
+import { useDeleteKey } from '../hooks/useDeleteKey.ts';
 import { useTheme } from '../hooks/useTheme.tsx';
 import { computeLayout } from '../hooks/useGraphLayout.ts';
 import { resolveNodeColor } from '../utils/themeColor.ts';
@@ -48,6 +50,8 @@ interface GraphCanvasProps {
 export function GraphCanvas({ collapsedNodes, toggleCollapse, nodePositionsRef }: GraphCanvasProps) {
   const { state, selectNode, setContextMenu } = useRepertoire();
   const { repertoire, nodesMap, selectedNodeId } = state;
+  const { deleteNode } = useUndoRedo();
+  useDeleteKey(selectedNodeId, deleteNode);
   const { theme } = useTheme();
   const reactFlowInstance = useReactFlow();
   const prevNodeCount = useRef(0);
@@ -186,6 +190,9 @@ export function GraphCanvas({ collapsedNodes, toggleCollapse, nodePositionsRef }
           nodesDraggable={interactive}
           elementsSelectable={interactive}
           nodesConnectable={false}
+          // React Flow's own Backspace takes the nodes selected in this view out of the view only, and
+          // not out of the graph. useDeleteKey deletes the selected node instead
+          deleteKeyCode={null}
           colorMode={theme}
           fitView
           minZoom={0.1}

@@ -254,6 +254,10 @@ export function FeaturesPage() {
                     <td className="py-2">Redo (alternate)</td>
                   </tr>
                   <tr className="border-b border-border-subtle">
+                    <td className="py-2 pr-4"><Kbd>Backspace</Kbd> / <Kbd>Delete</Kbd></td>
+                    <td className="py-2">Delete the selected node and the moves after it</td>
+                  </tr>
+                  <tr className="border-b border-border-subtle">
                     <td className="py-2 pr-4"><Kbd>Escape</Kbd></td>
                     <td className="py-2">Close dialogs and menus</td>
                   </tr>
