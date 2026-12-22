@@ -88,11 +88,13 @@ export function ContextMenu() {
       setTagInput('');
       return;
     }
-    if (tagInput.trim()) {
-      const newTags = [...node.tags, tagInput.trim()];
-      updateNode(contextMenu.nodeId, { tags: newTags });
-      setContextMenu(null);
+    const tag = tagInput.trim();
+    if (!tag) return;
+    // Removing a tag removes every copy of it, so a node keeps each tag once
+    if (!node.tags.includes(tag)) {
+      updateNode(contextMenu.nodeId, { tags: [...node.tags, tag] });
     }
+    setContextMenu(null);
   };
 
   const handleRemoveTag = (tag: string) => {

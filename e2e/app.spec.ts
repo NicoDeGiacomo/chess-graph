@@ -352,6 +352,21 @@ test('context menu add tag', async ({ page }) => {
   await expect(page.getByText('mainline').first()).toBeVisible();
 });
 
+test('adding a tag that the node has already leaves one copy of it', async ({ page }) => {
+  const rootNode = page.locator('[data-testid^="rf__node-"]').first();
+  for (const tag of ['sharp', ' sharp ']) {
+    await rootNode.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Add Tag' }).click();
+    await page.getByPlaceholder('Tag name...').fill(tag);
+    await page.getByPlaceholder('Tag name...').press('Enter');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+  }
+
+  await expect(rootNode.getByText('sharp', { exact: true })).toHaveCount(1);
+  await rootNode.click({ button: 'right' });
+  await expect(page.getByRole('button', { name: 'Remove tag: sharp' })).toHaveCount(1);
+});
+
 // ─── Persistence ─────────────────────────────────────────────────────
 
 test('data persists after page reload', async ({ page }) => {
