@@ -37,6 +37,24 @@ test('graphs are ordered by last edit, newest first', async ({ page }) => {
   await expect(names).toHaveText(['1.e4 Repertoire', 'My Initial Graph']);
 });
 
+test('saving a comment or a color as it was leaves the graph where it is in the order', async ({ page }) => {
+  const names = page.locator('[data-testid="graph-card"] h3');
+  await page.locator('[data-testid="graph-card"]').filter({ hasText: '1.e4 Repertoire' }).click();
+  const e4 = page.locator('[data-testid^="rf__node-"]').filter({ hasText: /^e4/ });
+  await e4.click();
+
+  // The comment field starts with the comment the node has
+  await page.getByRole('button', { name: /^(Add|Edit)$/ }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await e4.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: /Change Color/ }).click();
+  await page.getByRole('button', { name: 'Set color to Green' }).click();
+
+  await page.getByText('Back').click();
+  await page.reload();
+  await expect(names).toHaveText(['My Initial Graph', '1.e4 Repertoire']);
+});
+
 test('search filters cards', async ({ page }) => {
   // Create a second repertoire so search shows up
   await page.getByRole('button', { name: /New Graph/i }).click();

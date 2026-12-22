@@ -20,7 +20,7 @@ import type {
 } from '../types/index.ts';
 import { NODE_COLORS } from '../types/index.ts';
 import { positionKey, findTransposition } from '../utils/fen.ts';
-import { findMoveTarget } from '../utils/nodes.ts';
+import { changesNode, findMoveTarget, type NodeUpdates } from '../utils/nodes.ts';
 import { copyLibrary, type Library } from '../utils/library.ts';
 import { sortByLastEdited } from '../utils/repertoires.ts';
 
@@ -43,7 +43,7 @@ interface RepertoireContextValue {
   addChildNode: (parentId: string, move: string, fen: string) => Promise<void>;
   deleteNode: (nodeId: string) => Promise<void>;
   clearGraph: () => Promise<void>;
-  updateNode: (nodeId: string, updates: Partial<Pick<RepertoireNode, 'comment' | 'color' | 'tags' | 'arrows' | 'highlightedSquares'>>) => Promise<void>;
+  updateNode: (nodeId: string, updates: NodeUpdates) => Promise<void>;
   removeTranspositionEdge: (nodeId: string, targetId: string) => Promise<void>;
   replaceNodesMap: (nodesMap: Map<string, RepertoireNode>) => Promise<void>;
   switchRepertoire: (id: string) => Promise<void>;
@@ -294,10 +294,11 @@ export function RepertoireProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const updateNode = useCallback(async (nodeId: string, updates: Partial<Pick<RepertoireNode, 'comment' | 'color' | 'tags' | 'arrows' | 'highlightedSquares'>>) => {
+  const updateNode = useCallback(async (nodeId: string, updates: NodeUpdates) => {
     setState((prev) => {
       const node = prev.nodesMap.get(nodeId);
-      if (!node) return prev;
+      // A save with nothing new would still move the graph to the top of My Graphs
+      if (!node || !changesNode(node, updates)) return prev;
 
       const updatedNode = { ...node, ...updates };
       const newMap = new Map(prev.nodesMap);

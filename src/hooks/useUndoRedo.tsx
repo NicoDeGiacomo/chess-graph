@@ -9,27 +9,20 @@ import {
 } from 'react';
 import { useRepertoire, type RepertoireState } from './useRepertoire.tsx';
 import type { RepertoireNode } from '../types/index.ts';
-import { findMoveTarget } from '../utils/nodes.ts';
+import { changesNode, findMoveTarget, type NodeUpdates } from '../utils/nodes.ts';
 
 const MAX_STACK_SIZE = 50;
 
 type NodesSnapshot = Map<string, RepertoireNode>;
 
-type NodeUpdates = Partial<Pick<RepertoireNode, 'comment' | 'color' | 'tags'>>;
-
-/** Whether `updates` would give `node` a value it doesn't have already. */
-function changesNode(node: RepertoireNode, updates: NodeUpdates): boolean {
-  // The fields are text or lists of text, so the same value gives the same JSON
-  return (Object.keys(updates) as (keyof NodeUpdates)[]).some(
-    (field) => JSON.stringify(updates[field]) !== JSON.stringify(node[field]),
-  );
-}
+/** Arrows and highlighted squares are saved without an undo step. */
+type UndoableUpdates = Pick<NodeUpdates, 'comment' | 'color' | 'tags'>;
 
 interface UndoRedoContextValue {
   addChildNode: (parentId: string, move: string, fen: string) => Promise<void>;
   deleteNode: (nodeId: string) => Promise<void>;
   clearGraph: () => Promise<void>;
-  updateNode: (nodeId: string, updates: NodeUpdates) => Promise<void>;
+  updateNode: (nodeId: string, updates: UndoableUpdates) => Promise<void>;
   removeTranspositionEdge: (nodeId: string, targetId: string) => Promise<void>;
   replaceNodesMap: (nodesMap: Map<string, RepertoireNode>) => Promise<void>;
   undo: () => void;
@@ -107,7 +100,7 @@ export function UndoRedoProvider({ children }: { children: ReactNode }) {
     await repertoire.clearGraph();
   }, [repertoire, pushUndo]);
 
-  const wrappedUpdateNode = useCallback(async (nodeId: string, updates: NodeUpdates) => {
+  const wrappedUpdateNode = useCallback(async (nodeId: string, updates: UndoableUpdates) => {
     const node = stateRef.current.nodesMap.get(nodeId);
     if (node && changesNode(node, updates)) pushUndo();
     await repertoire.updateNode(nodeId, updates);
