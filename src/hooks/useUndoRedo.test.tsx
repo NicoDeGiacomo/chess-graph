@@ -199,6 +199,57 @@ describe('useUndoRedo', () => {
     expect(result.current.canUndo).toBe(true);
   });
 
+  describe('keyboard shortcuts', () => {
+    /** Presses the key the way the browser reports it, with the given modifiers. */
+    function press(key: string, modifiers: KeyboardEventInit = {}) {
+      act(() => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...modifiers }));
+      });
+    }
+
+    /** Makes one change and undoes it, so both undo and redo have something to do. */
+    async function changeAndUndo(result: { current: ReturnType<typeof useUndoRedo> }) {
+      await act(async () => {
+        await result.current.addChildNode('root', 'e4', 'fen');
+      });
+      act(() => {
+        result.current.undo();
+      });
+    }
+
+    it('redoes on Ctrl+Shift+Z when Shift makes the browser report a capital Z, as on Windows and Linux', async () => {
+      const { result } = renderHook(() => useUndoRedo(), { wrapper });
+      await changeAndUndo(result);
+
+      press('Z', { ctrlKey: true, shiftKey: true });
+
+      expect(result.current.canRedo).toBe(false);
+      expect(result.current.canUndo).toBe(true);
+    });
+
+    it('undoes on Ctrl+Z with Caps Lock on, when the browser reports a capital Z without Shift', async () => {
+      const { result } = renderHook(() => useUndoRedo(), { wrapper });
+      await act(async () => {
+        await result.current.addChildNode('root', 'e4', 'fen');
+      });
+
+      press('Z', { ctrlKey: true });
+
+      expect(result.current.canUndo).toBe(false);
+      expect(result.current.canRedo).toBe(true);
+    });
+
+    it('redoes on Ctrl+Y with Caps Lock on', async () => {
+      const { result } = renderHook(() => useUndoRedo(), { wrapper });
+      await changeAndUndo(result);
+
+      press('Y', { ctrlKey: true });
+
+      expect(result.current.canRedo).toBe(false);
+      expect(result.current.canUndo).toBe(true);
+    });
+  });
+
   it('wraps removeTranspositionEdge with snapshot', async () => {
     const { result } = renderHook(() => useUndoRedo(), { wrapper });
 

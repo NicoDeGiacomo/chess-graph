@@ -152,10 +152,12 @@ export function UndoRedoProvider({ children }: { children: ReactNode }) {
       const isCtrl = e.ctrlKey || e.metaKey;
       if (!isCtrl) return;
 
-      if (e.key === 'z' && !e.shiftKey) {
+      // Shift or Caps Lock makes most browsers report a capital letter
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) {
         e.preventDefault();
         undo();
-      } else if ((e.key === 'z' && e.shiftKey) || e.key === 'y') {
+      } else if ((key === 'z' && e.shiftKey) || key === 'y') {
         e.preventDefault();
         redo();
       }

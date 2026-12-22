@@ -64,6 +64,26 @@ test('redo restores an undone move', async ({ page }) => {
   await expect(page.locator('[data-testid^="rf__node-"]')).toHaveCount(2);
 });
 
+test('Ctrl+Shift+Z redoes when Shift makes the key a capital Z, as on Windows and Linux', async ({ page }) => {
+  await dragPiece(page, 'e2', 'e4');
+  await expect(page.locator('[data-testid^="rf__node-"]')).toHaveCount(2);
+  await waitForSettle(page);
+
+  await page.keyboard.press('Control+z');
+  await expect(page.locator('[data-testid^="rf__node-"]')).toHaveCount(1);
+
+  // A capital Z, so the browser reports the key as "Z", as a real keyboard does with Shift held
+  await page.evaluate(() => {
+    document.addEventListener('keydown', (e) => {
+      // Control and Shift come first, as keys of their own
+      if (e.key.length === 1) document.body.setAttribute('data-last-key', e.key);
+    });
+  });
+  await page.keyboard.press('Control+Shift+Z');
+  await expect(page.locator('body')).toHaveAttribute('data-last-key', 'Z');
+  await expect(page.locator('[data-testid^="rf__node-"]')).toHaveCount(2);
+});
+
 test('undo reverts deleting a node', async ({ page }) => {
   // Play e4
   await dragPiece(page, 'e2', 'e4');
