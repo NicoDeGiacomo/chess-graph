@@ -23,3 +23,11 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      # Keep the traces of the failed e2e tests. test-results/ is Playwright's default output folder.
+      # Download the artifact from the run page and open a trace with `npx playwright show-trace`.
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-test-results
+          path: test-results/
+          if-no-files-found: ignore
