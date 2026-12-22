@@ -58,6 +58,23 @@ describe('tokenize', () => {
       const tokens = tokenize('{}');
       expect(tokens).toEqual([{ type: 'COMMENT', value: '' }]);
     });
+
+    it('ends a comment at the first closing brace, since comments do not nest', () => {
+      const tokens = tokenize('e4 {Press the { key to flip} e5');
+      expect(tokens).toEqual([
+        { type: 'MOVE', value: 'e4' },
+        { type: 'COMMENT', value: 'Press the { key to flip' },
+        { type: 'MOVE', value: 'e5' },
+      ]);
+    });
+
+    it('runs a comment that is never closed to the end of the text and keeps its last character', () => {
+      const tokens = tokenize('e4 {never closed');
+      expect(tokens).toEqual([
+        { type: 'MOVE', value: 'e4' },
+        { type: 'COMMENT', value: 'never closed' },
+      ]);
+    });
   });
 
   describe('NAGs', () => {
@@ -249,6 +266,29 @@ describe('parsePgn', () => {
       const result = parsePgn('1. e4 {} e5');
       const moves = result.games[0].moves;
       expect(moves).toHaveLength(2);
+    });
+
+    it('reads the moves after a comment that holds an opening brace', () => {
+      const result = parsePgn('1. e4 {Press the { key to flip} e5 2. Nf3 *');
+      const moves = result.games[0].moves;
+      expect(moves.map((m) => m.san)).toEqual(['e4', 'e5', 'Nf3']);
+      expect(moves[0].comment).toBe('Press the { key to flip');
+      expect(result.errors).toEqual([]);
+    });
+
+    it('reads the moves after a comment that holds several opening braces', () => {
+      const result = parsePgn('1. e4 {Use { or {{ to fold} e5 {Then {} 2. Nf3 *');
+      const moves = result.games[0].moves;
+      expect(moves.map((m) => m.san)).toEqual(['e4', 'e5', 'Nf3']);
+      expect(moves[0].comment).toBe('Use { or {{ to fold');
+      expect(moves[1].comment).toBe('Then {');
+    });
+
+    it('keeps the whole of a comment that is never closed', () => {
+      const result = parsePgn('1. e4 {never closed');
+      const moves = result.games[0].moves;
+      expect(moves.map((m) => m.san)).toEqual(['e4']);
+      expect(moves[0].comment).toBe('never closed');
     });
   });
 

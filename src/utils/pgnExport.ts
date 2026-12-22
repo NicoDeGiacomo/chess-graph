@@ -64,8 +64,9 @@ export function exportPgn(
   /** Returns whether it wrote anything. */
   function writeComment(comment: string): boolean {
     if (!comment.trim()) return false;
-    // A brace comment ends at the first closing brace. Chess Graph's own importer also counts opening ones.
-    tokens.push(`{${comment.replaceAll('{', '(').replaceAll('}', ')')}}`);
+    // A brace comment ends at the first closing brace, and the standard has no
+    // way to escape one. An opening brace inside a comment is ordinary text.
+    tokens.push(`{${comment.replaceAll('}', ')')}}`);
     return true;
   }
 

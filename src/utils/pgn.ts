@@ -76,17 +76,13 @@ export function tokenize(pgn: string): PgnToken[] {
       }
     }
 
-    // Inline comment: {text}
+    // Inline comment: {text}. Comments don't nest, so it ends at the first '}',
+    // or at the end of the text when no '}' closes it.
     if (ch === '{') {
-      let depth = 1;
-      let j = i + 1;
-      while (j < len && depth > 0) {
-        if (pgn[j] === '{') depth++;
-        else if (pgn[j] === '}') depth--;
-        j++;
-      }
-      tokens.push({ type: 'COMMENT', value: pgn.slice(i + 1, j - 1) });
-      i = j;
+      const close = pgn.indexOf('}', i + 1);
+      const end = close === -1 ? len : close;
+      tokens.push({ type: 'COMMENT', value: pgn.slice(i + 1, end) });
+      i = end + 1;
       continue;
     }
 

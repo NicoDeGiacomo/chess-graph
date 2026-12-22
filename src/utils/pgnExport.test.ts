@@ -137,10 +137,10 @@ describe('exportPgn', () => {
     );
   });
 
-  it('turns braces in a comment into parentheses, since a closing brace would end the comment', () => {
+  it('turns closing braces in a comment into parentheses, since they would end the comment, and keeps opening ones', () => {
     const graph = new TestGraph();
     graph.comment(graph.play(ROOT_ID, 'e4'), 'Aim for {Nf3} then d4}');
-    expect(movetext(graph.pgn())).toBe('1. e4 {Aim for (Nf3) then d4)} *');
+    expect(movetext(graph.pgn())).toBe('1. e4 {Aim for {Nf3) then d4)} *');
   });
 
   it('leaves out comments that are only spaces', () => {
@@ -349,12 +349,33 @@ describe('reading it back with importPgn', () => {
 
   it('gives back the same moves, variations and comments', () => {
     const graph = new TestGraph();
-    // Braces would come back as parentheses, as a test above shows
+    // Closing braces would come back as parentheses, as a test above shows
     graph.comment(graph.play(ROOT_ID, 'e4', 'e5', 'Nf3'), 'Develops and attacks (f7)\nSecond line');
     graph.play(ROOT_ID, 'e4', 'c5', 'Nf3', 'd6');
     graph.comment(graph.play(ROOT_ID, 'e4', 'c5', 'Nc3'), 'Closed');
     graph.play(ROOT_ID, 'd4', 'd5');
     roundTrip(graph.repertoire, graph.nodesMap);
+  });
+
+  it('gives back comments that hold opening braces, and the moves after them', () => {
+    const graph = new TestGraph();
+    graph.comment(ROOT_ID, 'Press { to flip the board');
+    graph.comment(graph.play(ROOT_ID, 'e4'), 'Aim for {Nf3 and {{d4');
+    // Just before the closing brace, in the main line and in a variation
+    graph.comment(graph.play(ROOT_ID, 'e4', 'e5'), 'Open game {');
+    graph.play(ROOT_ID, 'e4', 'e5', 'Nf3');
+    graph.comment(graph.play(ROOT_ID, 'e4', 'c5'), 'Sicilian {');
+    roundTrip(graph.repertoire, graph.nodesMap);
+
+    // A parser we didn't write reads the same comments. It drops variations.
+    const chess = new Chess();
+    chess.loadPgn(graph.pgn());
+    expect(chess.history()).toEqual(['e4', 'e5', 'Nf3']);
+    expect(chess.getComments().map((c) => c.comment)).toEqual([
+      'Press { to flip the board',
+      'Aim for {Nf3 and {{d4',
+      'Open game {',
+    ]);
   });
 
   it("gives back the start position's comment", () => {
