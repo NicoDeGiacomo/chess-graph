@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { liveQuery } from 'dexie';
 import { db } from '../db/index.ts';
 import { useDialogKeys } from '../hooks/useDialogKeys.ts';
@@ -35,16 +35,12 @@ export function ImportDialog({ incoming, onAdd, onReplace, onClose }: ImportDial
     return () => subscription.unsubscribe();
   }, []);
 
-  // Focus the dialog and not a button, so a held Enter key from the file picker doesn't choose for the person
-  const dialogRef = useCallback((el: HTMLDivElement | null) => {
-    el?.focus();
-  }, []);
-
   const close = () => {
     if (!saving) onClose();
   };
 
-  useDialogKeys((e) => {
+  // The hook focuses the dialog and not a button, so a held Enter key from the file picker doesn't choose for the person
+  const dialogRef = useDialogKeys((e) => {
     if (e.key === 'Escape') close();
   });
 

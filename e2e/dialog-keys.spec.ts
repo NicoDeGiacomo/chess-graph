@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 
 // ─── Helpers ──────────────────────────────────────────────────────────
 
@@ -8,6 +8,9 @@ const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
 const nodes = (page: Page) => page.locator('[data-testid^="rf__node-"]');
 const selectedFen = (page: Page) => page.locator('aside').getByText(/ [wb] [KQkq-]+ /).first();
 const dialog = (page: Page, title: string | RegExp) => page.getByRole('dialog', { name: title });
+
+/** Whether the focus is on the dialog or on something in it. */
+const hasFocus = (box: Locator) => box.evaluate((el) => el.contains(document.activeElement));
 
 /** Wait for DB writes to flush and graph animations to settle */
 async function waitForSettle(page: Page) {
@@ -26,6 +29,17 @@ async function openEditComment(page: Page) {
   await page.locator('.react-flow__node').filter({ hasText: /^e4/ }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Edit Comment' }).click();
 }
+
+/** An export file with one empty graph. */
+const ONE_GRAPH = {
+  version: 3,
+  repertoires: [{ id: 'g', name: 'Shared', side: 'white', rootNodeId: 'g0', folderId: null, createdAt: 1000, updatedAt: 1000 }],
+  nodes: [{
+    id: 'g0', repertoireId: 'g', move: null, fen: START, parentId: null, comment: '', color: '#3f3f46',
+    tags: [], childIds: [], transpositionEdges: [], arrows: [], highlightedSquares: [],
+  }],
+  folders: [],
+};
 
 interface DialogCase {
   title: string | RegExp;
@@ -49,6 +63,13 @@ const DIALOGS: Record<string, DialogCase> = {
     title: 'Import Failed',
     open: (page) => page.locator('input[type="file"][accept=".json"]').setInputFiles({
       name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('not valid json!!!'),
+    }),
+    nodeCount: 2,
+  },
+  'Import': {
+    title: /^Import$/,
+    open: (page) => page.locator('input[type="file"][accept=".json"]').setInputFiles({
+      name: 'graphs.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(ONE_GRAPH)),
     }),
     nodeCount: 2,
   },
@@ -147,6 +168,36 @@ for (const [name, { title, open, nodeCount }] of Object.entries(DIALOGS)) {
       await expect(nodes(page)).toHaveCount(nodeCount);
     });
 
+    test('focus starts in it, and Tab and Shift+Tab keep it there', async ({ page }) => {
+      const box = dialog(page, title);
+      await open(page);
+      await expect(box).toBeVisible();
+      await expect.poll(() => hasFocus(box)).toBe(true);
+
+      // More presses than the dialog has controls, so each key goes past both ends
+      for (const key of ['Tab', 'Shift+Tab']) {
+        for (let i = 0; i < 6; i++) {
+          await page.keyboard.press(key);
+          expect(await hasFocus(box), `after ${i + 1} × ${key}`).toBe(true);
+        }
+      }
+      await expect(box).toBeVisible();
+      await expect(nodes(page)).toHaveCount(nodeCount);
+    });
+
+    test('focus that moves behind it some other way comes back to it, so Enter does nothing there', async ({ page }) => {
+      // As a phone keyboard's arrows, a find-in-page match or code on the page can move it
+      const box = dialog(page, title);
+      await open(page);
+      await expect(box).toBeVisible();
+      await page.getByRole('button', { name: 'Undo' }).focus();
+      await expect.poll(() => hasFocus(box)).toBe(true);
+
+      await page.keyboard.press('Enter');
+      await waitForSettle(page);
+      await expect(nodes(page)).toHaveCount(nodeCount);
+    });
+
     test('Escape closes it, and then the keys work on the graph again', async ({ page }) => {
       await open(page);
       await expect(dialog(page, title)).toBeVisible();
@@ -182,6 +233,36 @@ test('Tab, Space and Enter work on the buttons', async ({ page }) => {
   await expect(nodes(page)).toHaveCount(1);
 });
 
+test('Tab goes round the buttons, from the last to the first, and Shift+Tab goes back', async ({ page }) => {
+  const clearGraph = dialog(page, 'Clear Graph');
+  const cancel = clearGraph.getByRole('button', { name: 'Cancel' });
+  const clear = clearGraph.getByRole('button', { name: 'Clear' });
+  await DIALOGS['Clear Graph'].open(page);
+  await expect(clearGraph).toBeFocused();
+
+  for (const button of [cancel, clear, cancel]) {
+    await page.keyboard.press('Tab');
+    await expect(button).toBeFocused();
+  }
+  await page.keyboard.press('Shift+Tab');
+  await expect(clear).toBeFocused();
+});
+
+test('Tab focuses the dialog itself when none of its buttons can take the focus', async ({ page }) => {
+  // As in Import while it saves, when Chrome moves the focus off the disabled button to the page
+  const clearGraph = dialog(page, 'Clear Graph');
+  await DIALOGS['Clear Graph'].open(page);
+  await clearGraph.getByRole('button').evaluateAll((buttons) => {
+    for (const button of buttons) (button as HTMLButtonElement).disabled = true;
+  });
+
+  for (const key of ['Tab', 'Shift+Tab']) {
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press(key);
+    await expect(clearGraph).toBeFocused();
+  }
+});
+
 // ─── Text fields ──────────────────────────────────────────────────────
 
 for (const [name, open] of [['Import PGN', openImportPgn], ['Edit Comment', openEditComment]] as const) {
@@ -201,6 +282,22 @@ for (const [name, open] of [['Import PGN', openImportPgn], ['Edit Comment', open
     await expect(nodes(page)).toHaveCount(2);
   });
 
+  test(`undo in the empty text field of ${name} does not change the move field behind it`, async ({ page }) => {
+    // The browser's own undo would change the text field used before, and move the focus to it
+    const moveInput = page.getByTestId('move-input');
+    await moveInput.pressSequentially('Nf');
+    const field = dialog(page, DIALOGS[name].title).getByRole('textbox');
+    await open(page);
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('');
+
+    await page.keyboard.press('Control+z');
+    await waitForSettle(page);
+
+    await expect(moveInput).toHaveValue('Nf');
+    await expect(field).toBeFocused();
+  });
+
   test(`undo after clicking the title of ${name} keeps the typed text`, async ({ page }) => {
     const field = dialog(page, DIALOGS[name].title).getByRole('textbox');
     await open(page);
@@ -217,6 +314,28 @@ for (const [name, open] of [['Import PGN', openImportPgn], ['Edit Comment', open
 // ─── Edit Comment ─────────────────────────────────────────────────────
 
 const commentField = (page: Page) => dialog(page, /^Edit Comment/).getByRole('textbox');
+
+test('Escape closes Edit Comment when the focus is not in its text field', async ({ page }) => {
+  const editComment = dialog(page, /^Edit Comment/);
+  await openEditComment(page);
+  await page.keyboard.type('Best by test');
+  await editComment.getByRole('heading').click();
+  await expect(commentField(page)).not.toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await expect(editComment).toHaveCount(0);
+
+  await openEditComment(page);
+  await expect(commentField(page)).toHaveValue('');
+});
+
+test('Control+Enter on a button of Edit Comment does not save', async ({ page }) => {
+  await openEditComment(page);
+  await page.keyboard.type('Best by test');
+  await dialog(page, /^Edit Comment/).getByRole('button', { name: 'Cancel' }).focus();
+  await page.keyboard.press('Control+Enter');
+  await expect(commentField(page)).toHaveValue('Best by test');
+});
 
 for (const key of ['Control+Enter', 'Meta+Enter']) {
   test(`${key} saves the comment and Escape does not`, async ({ page }) => {

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 /** Clear IndexedDB and reload to start fresh on the All Graphs page */
 async function resetToAllGraphs(page: import('@playwright/test').Page) {
@@ -180,4 +180,75 @@ test('card shows root node tags and comment', async ({ page }) => {
   const card = page.locator('[data-testid="graph-card"]').filter({ hasText: 'My Initial Graph' });
   await expect(card.getByText('repertoire-tag')).toBeVisible();
   await expect(card.getByText('This is my repertoire description')).toBeVisible();
+});
+
+// ─── Dialogs ──────────────────────────────────────────────────────────
+
+const DIALOGS: Record<string, (page: Page) => Promise<void>> = {
+  'New Graph': (page) => page.getByRole('button', { name: /New Graph/i }).click(),
+  'New Folder': (page) => page.getByTestId('new-folder-btn').click(),
+  'Delete Folder': async (page) => {
+    await createFolder(page, 'Openings');
+    await page.locator('[data-testid^="folder-menu-"]').click();
+    await page.getByRole('button', { name: 'Delete' }).click();
+  },
+};
+
+async function createFolder(page: Page, name: string) {
+  await page.getByTestId('new-folder-btn').click();
+  await page.getByPlaceholder('Folder name...').fill(name);
+  await page.getByRole('button', { name: 'Create' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
+for (const [title, open] of Object.entries(DIALOGS)) {
+  test(`focus starts in ${title}, and Tab and Shift+Tab keep it there`, async ({ page }) => {
+    const dialog = page.getByRole('dialog', { name: title });
+    const hasFocus = () => dialog.evaluate((el) => el.contains(document.activeElement));
+    await open(page);
+    await expect(dialog).toBeVisible();
+    await expect.poll(hasFocus).toBe(true);
+
+    // More presses than the dialog has controls, so each key goes past both ends
+    for (const key of ['Tab', 'Shift+Tab']) {
+      for (let i = 0; i < 7; i++) {
+        await page.keyboard.press(key);
+        expect(await hasFocus(), `after ${i + 1} × ${key}`).toBe(true);
+      }
+    }
+    await expect(dialog).toBeVisible();
+  });
+}
+
+test('Enter in the name field of New Graph creates the graph, and Escape closes the dialog', async ({ page }) => {
+  await DIALOGS['New Graph'](page);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await DIALOGS['New Graph'](page);
+  await page.keyboard.type('Sicilian Defense');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-testid^="rf__node-"]').first()).toBeVisible({ timeout: 5000 });
+  await expect(page.getByText('Sicilian Defense').first()).toBeVisible();
+});
+
+test('Enter in the name field of New Folder creates the folder, and Escape closes the dialog', async ({ page }) => {
+  await DIALOGS['New Folder'](page);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await DIALOGS['New Folder'](page);
+  await page.keyboard.type('Openings');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('[data-testid^="folder-section-"]').filter({ hasText: 'Openings' })).toHaveCount(1);
+});
+
+test('Enter on Cancel in New Folder closes the dialog without creating the folder', async ({ page }) => {
+  await DIALOGS['New Folder'](page);
+  await page.keyboard.type('Endgames');
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('[data-testid^="folder-section-"]').filter({ hasText: 'Endgames' })).toHaveCount(0);
 });

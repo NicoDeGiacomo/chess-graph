@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { useDialogKeys } from '../hooks/useDialogKeys.ts';
 import { useRepertoire } from '../hooks/useRepertoire.tsx';
 import { useUndoRedo } from '../hooks/useUndoRedo.tsx';
@@ -17,14 +17,8 @@ function ImportPgnDialogInner({ onClose }: { onClose: () => void }) {
   const [showErrors, setShowErrors] = useState(false);
   const [importing, setImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => {
-    // Focus textarea on mount
-    textareaRef.current?.focus();
-  }, []);
-
-  useDialogKeys((e) => {
+  const dialogRef = useDialogKeys((e) => {
     if (e.key === 'Escape') onClose();
   });
 
@@ -40,6 +34,9 @@ function ImportPgnDialogInner({ onClose }: { onClose: () => void }) {
       );
       await replaceNodesMap(importResult.nodesMap);
       setResult(importResult.stats);
+      // The focused Import button goes away with the result. The dialog takes the focus, and not
+      // Done, so a held Enter doesn't close the dialog before the result can be read.
+      dialogRef.current?.focus();
     } finally {
       setImporting(false);
     }
@@ -60,7 +57,9 @@ function ImportPgnDialogInner({ onClose }: { onClose: () => void }) {
       onClick={onClose}
     >
       <div
-        className="bg-card border border-border rounded-xl p-6 w-full max-w-lg mx-4"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="bg-card border border-border rounded-xl p-6 w-full max-w-lg mx-4 outline-none"
         role="dialog"
         aria-modal="true"
         aria-labelledby="import-pgn-title"
@@ -71,7 +70,7 @@ function ImportPgnDialogInner({ onClose }: { onClose: () => void }) {
         {!result ? (
           <>
             <textarea
-              ref={textareaRef}
+              autoFocus
               className="w-full bg-page border border-border rounded-lg p-3 text-sm text-primary font-mono resize-none outline-none focus:border-blue-500"
               rows={12}
               placeholder="Paste PGN here..."

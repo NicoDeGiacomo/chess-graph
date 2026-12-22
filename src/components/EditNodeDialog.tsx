@@ -8,16 +8,15 @@ function EditNodeForm({ node, onSave, onClose }: { node: RepertoireNode; onSave:
   const [comment, setComment] = useState(node.comment);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  useDialogKeys((e) => {
-    // These keys belong to the text field. On a button, for example, Ctrl+Enter must not save
-    if (e.target !== textareaRef.current) return;
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) onSave(comment);
+  const dialogRef = useDialogKeys((e) => {
     if (e.key === 'Escape') onClose();
+    // Ctrl+Enter belongs to the text field. On a button, for example, it must not save
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && e.target === textareaRef.current) onSave(comment);
   });
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ backgroundColor: 'var(--color-overlay)' }} onClick={onClose}>
-      <div className="bg-card border border-border rounded-lg p-4 w-[400px] max-w-[90vw] shadow-xl" role="dialog" aria-modal="true" aria-labelledby="edit-node-dialog-title" onClick={(e) => e.stopPropagation()}>
+      <div ref={dialogRef} tabIndex={-1} className="bg-card border border-border rounded-lg p-4 w-[400px] max-w-[90vw] shadow-xl outline-none" role="dialog" aria-modal="true" aria-labelledby="edit-node-dialog-title" onClick={(e) => e.stopPropagation()}>
         <h3 id="edit-node-dialog-title" className="text-sm font-medium text-primary mb-2">
           Edit Comment — {node.move || 'Start'}
         </h3>

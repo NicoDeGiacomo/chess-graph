@@ -1,4 +1,5 @@
-import { useState, useCallback } from 'react';
+import { useState, useRef } from 'react';
+import { useDialogKeys } from '../hooks/useDialogKeys.ts';
 
 interface CreateFolderDialogProps {
   open: boolean;
@@ -9,19 +10,25 @@ interface CreateFolderDialogProps {
 function CreateFolderDialogInner({ onClose, onCreate }: Omit<CreateFolderDialogProps, 'open'>) {
   const [name, setName] = useState('');
 
-  const inputRef = useCallback((el: HTMLInputElement | null) => {
-    el?.focus();
-  }, []);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const handleCreate = () => {
     if (!name.trim()) return;
     onCreate(name.trim());
   };
 
+  const dialogRef = useDialogKeys((e) => {
+    if (e.key === 'Escape') onClose();
+    // On a button, Enter presses the button
+    if (e.key === 'Enter' && e.target === inputRef.current) handleCreate();
+  });
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ backgroundColor: 'var(--color-overlay)' }} onClick={onClose}>
       <div
-        className="bg-card border border-border rounded-xl p-6 w-full max-w-sm mx-4"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="bg-card border border-border rounded-xl p-6 w-full max-w-sm mx-4 outline-none"
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-folder-dialog-title"
@@ -34,14 +41,11 @@ function CreateFolderDialogInner({ onClose, onCreate }: Omit<CreateFolderDialogP
           <input
             id="create-folder-name"
             ref={inputRef}
+            autoFocus
             className="w-full bg-input border border-border rounded px-3 py-2 text-sm text-primary outline-none focus:border-blue-500"
             placeholder="Folder name..."
             value={name}
             onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') handleCreate();
-              if (e.key === 'Escape') onClose();
-            }}
           />
         </div>
 

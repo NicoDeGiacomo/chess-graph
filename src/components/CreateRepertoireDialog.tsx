@@ -1,4 +1,5 @@
-import { useState, useCallback } from 'react';
+import { useState, useRef } from 'react';
+import { useDialogKeys } from '../hooks/useDialogKeys.ts';
 import type { Folder } from '../types/index.ts';
 import type { RepertoireSide } from '../types/index.ts';
 
@@ -15,19 +16,25 @@ function CreateRepertoireDialogInner({ onClose, onCreate, folders = [], defaultF
   const [side, setSide] = useState<RepertoireSide>('white');
   const [folderId, setFolderId] = useState<string | null>(defaultFolderId);
 
-  const inputRef = useCallback((el: HTMLInputElement | null) => {
-    el?.focus();
-  }, []);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const handleCreate = () => {
     if (!name.trim()) return;
     onCreate(name.trim(), side, folderId);
   };
 
+  const dialogRef = useDialogKeys((e) => {
+    if (e.key === 'Escape') onClose();
+    // On a button, Enter presses the button
+    if (e.key === 'Enter' && e.target === inputRef.current) handleCreate();
+  });
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ backgroundColor: 'var(--color-overlay)' }} onClick={onClose}>
       <div
-        className="bg-card border border-border rounded-xl p-6 w-full max-w-sm mx-4"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="bg-card border border-border rounded-xl p-6 w-full max-w-sm mx-4 outline-none"
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-repertoire-dialog-title"
@@ -41,14 +48,11 @@ function CreateRepertoireDialogInner({ onClose, onCreate, folders = [], defaultF
             <input
               id="create-graph-name"
               ref={inputRef}
+              autoFocus
               className="w-full bg-input border border-border rounded px-3 py-2 text-sm text-primary outline-none focus:border-blue-500"
               placeholder="Graph name..."
               value={name}
               onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleCreate();
-                if (e.key === 'Escape') onClose();
-              }}
             />
           </div>
 

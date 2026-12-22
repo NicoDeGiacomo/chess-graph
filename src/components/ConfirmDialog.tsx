@@ -18,7 +18,7 @@ function ConfirmDialogInner({
   onConfirm,
   onClose,
 }: Omit<ConfirmDialogProps, 'open'>) {
-  useDialogKeys((e) => {
+  const dialogRef = useDialogKeys((e) => {
     if (e.key === 'Escape') onClose();
   });
 
@@ -34,7 +34,9 @@ function ConfirmDialogInner({
       onClick={onClose}
     >
       <div
-        className="bg-card border border-border rounded-xl p-6 w-full max-w-sm mx-4"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="bg-card border border-border rounded-xl p-6 w-full max-w-sm mx-4 outline-none"
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
