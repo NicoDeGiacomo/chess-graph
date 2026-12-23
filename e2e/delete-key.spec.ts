@@ -97,7 +97,7 @@ test('Backspace in the move field deletes a letter and no node', async ({ page }
 
   await field.press('Backspace');
 
-  await expect(field).toHaveValue('Nf');
+  await expect(field).toHaveValue('Nx');
   await expect(nodes(page)).toHaveCount(2);
 });
 
