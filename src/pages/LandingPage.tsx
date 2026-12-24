@@ -236,6 +236,23 @@ export function LandingPage() {
         </div>
       </section>
 
+      {/* Friends */}
+      <section className="max-w-4xl mx-auto px-4 pb-16 text-center">
+        <p className="text-sm text-tertiary">
+          Friends of Chess Graph: the{' '}
+          <a
+            href="https://lcccchess.org"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-400 hover:text-blue-300 transition-colors"
+            aria-label="League of Competitive Chess Clubs (opens in new tab)"
+          >
+            League of Competitive Chess Clubs
+          </a>
+          , a student-run high school chess league.
+        </p>
+      </section>
+
       <SiteFooter />
     </div>
   );

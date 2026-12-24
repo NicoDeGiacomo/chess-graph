@@ -58,6 +58,15 @@ test('GitHub links have accessible labels', async ({ page }) => {
   }
 });
 
+test('League of Competitive Chess Clubs link goes to their site in a new tab', async ({ page }) => {
+  await page.goto('/');
+  const link = page.getByRole('link', { name: 'League of Competitive Chess Clubs (opens in new tab)' });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute('href', 'https://lcccchess.org');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+});
+
 test('footer is visible', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('footer').getByText('MIT License')).toBeVisible();
