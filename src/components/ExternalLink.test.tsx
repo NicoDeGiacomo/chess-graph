@@ -28,4 +28,27 @@ describe('ExternalLink', () => {
     const link = screen.getByRole('link', { name: 'GitHub (opens in new tab)' });
     expect(link.className).toBe('hover:text-secondary transition-colors');
   });
+
+  it('takes its name from the label when it holds more than text', () => {
+    render(
+      <ExternalLink href="https://lichess.org/analysis" label="Lichess">
+        <img src="lichess.png" alt="" />
+        <span>Lichess</span>
+      </ExternalLink>,
+    );
+
+    const link = screen.getByRole('link', { name: 'Lichess (opens in new tab)' });
+    expect(link.getAttribute('href')).toBe('https://lichess.org/analysis');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(link.querySelector('img')?.getAttribute('alt')).toBe('');
+    expect(link.querySelector('span')?.textContent).toBe('Lichess');
+  });
+
+  it('refuses content that is not text when no label is given', () => {
+    // The assertion is the compiler's: `tsc -b` fails if this line stops being a type error.
+    // @ts-expect-error Non-string children need a label.
+    const element = <ExternalLink href="https://lichess.org"><span>Lichess</span></ExternalLink>;
+    expect(element).toBeTruthy();
+  });
 });

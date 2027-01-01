@@ -6,6 +6,7 @@ import { useRepertoire } from '../hooks/useRepertoire.tsx';
 import { useUndoRedo } from '../hooks/useUndoRedo.tsx';
 import { useTheme } from '../hooks/useTheme.tsx';
 import type { HighlightedSquare } from '../types/index.ts';
+import { ExternalLink } from './ExternalLink.tsx';
 import chesscomLogo from '../../logos/chesscom.png';
 import lichessLogo from '../../logos/lichess.png';
 
@@ -186,11 +187,9 @@ export function ChessboardPanel() {
               <path d="M17 8v12m0 0l4-4m-4 4l-4-4" />
             </svg>
           </button>
-          <a
+          <ExternalLink
             href={`https://www.chess.com/analysis?fen=${encodeURIComponent(fen)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Chess.com"
+            label="Chess.com"
             className="inline-flex h-5 rounded overflow-hidden hover:brightness-110 transition"
           >
             <span className="flex items-center bg-input px-1.5">
@@ -199,12 +198,10 @@ export function ChessboardPanel() {
             <span className="flex items-center px-1.5 text-[11px] font-medium text-white" style={{ backgroundColor: '#81b64c' }}>
               Chess.com
             </span>
-          </a>
-          <a
+          </ExternalLink>
+          <ExternalLink
             href={`https://lichess.org/analysis/${fen.replace(/ /g, '_')}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Lichess"
+            label="Lichess"
             className="inline-flex h-5 rounded overflow-hidden hover:brightness-110 transition"
           >
             <span className="flex items-center bg-input px-1.5">
@@ -213,7 +210,7 @@ export function ChessboardPanel() {
             <span className="flex items-center px-1.5 text-[11px] font-medium text-white" style={{ backgroundColor: '#312e2b' }}>
               Lichess
             </span>
-          </a>
+          </ExternalLink>
           {(() => {
             const hasAnnotations = (selectedNode?.arrows?.length ?? 0) > 0 || (selectedNode?.highlightedSquares?.length ?? 0) > 0;
             return (

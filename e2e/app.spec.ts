@@ -609,8 +609,8 @@ test('arrow down navigates siblings in visual top-to-bottom order', async ({ pag
 
 test('external links visible when node selected', async ({ page }) => {
   // Root node is auto-selected on entry
-  const chesscomLink = page.getByRole('link', { name: 'Chess.com' });
-  const lichessLink = page.getByRole('link', { name: 'Lichess' });
+  const chesscomLink = page.getByRole('link', { name: 'Chess.com (opens in new tab)', exact: true });
+  const lichessLink = page.getByRole('link', { name: 'Lichess (opens in new tab)', exact: true });
 
   await expect(chesscomLink).toBeVisible();
   await expect(lichessLink).toBeVisible();
@@ -624,6 +624,8 @@ test('external links visible when node selected', async ({ page }) => {
   // Both should open in new tab
   await expect(chesscomLink).toHaveAttribute('target', '_blank');
   await expect(lichessLink).toHaveAttribute('target', '_blank');
+  await expect(chesscomLink).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(lichessLink).toHaveAttribute('rel', 'noopener noreferrer');
 });
 
 test('external links update on node change', async ({ page }) => {
@@ -633,7 +635,7 @@ test('external links update on node change', async ({ page }) => {
   await waitForSettle(page);
 
   // The new node (e4) is auto-selected — links should contain the new FEN
-  const chesscomLink = page.getByRole('link', { name: 'Chess.com' });
+  const chesscomLink = page.getByRole('link', { name: 'Chess.com (opens in new tab)', exact: true });
   const href = await chesscomLink.getAttribute('href');
   // e4 position FEN contains "4P3" — verify it's in the encoded href
   expect(href).toContain(encodeURIComponent('4P3'));
