@@ -6,8 +6,9 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:5173',
     headless: true,
-    // Keep a trace only for a test that fails. There are no retries, so 'on-first-retry' would never record one.
-    trace: 'retain-on-failure',
+    // No traces: recording a trace of every test made the e2e run about 23% slower locally (#28).
+    // A failed test leaves a screenshot and error-context.md in test-results/.
+    screenshot: 'only-on-failure',
   },
   webServer: {
     command: 'npm run dev',
