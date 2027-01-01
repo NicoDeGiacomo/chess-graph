@@ -347,7 +347,7 @@ for (const choice of ['Add to my graphs', 'Replace everything'] as const) {
   });
 }
 
-test('keys pressed while saving do not change the graph or close the dialog', async ({ page }) => {
+test('keys and clicks outside while saving do not change the graph or close the dialog', async ({ page }) => {
   const nodes = page.locator('[data-testid^="rf__node-"]');
   await page.getByTestId('move-input').fill('e4');
   await page.getByTestId('move-input').press('Enter');
@@ -377,6 +377,7 @@ test('keys pressed while saving do not change the graph or close the dialog', as
   await page.waitForTimeout(300);
   await page.keyboard.press('Control+z');
   await page.keyboard.press('Escape');
+  await page.mouse.click(5, 300);
   await page.waitForTimeout(200);
   await expect(dialog(page)).toBeVisible();
   await expect(nodes).toHaveCount(2);
