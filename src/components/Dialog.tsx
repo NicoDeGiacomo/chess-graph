@@ -1,4 +1,53 @@
-import { useEffectEvent, useLayoutEffect, useRef } from 'react';
+import { useEffectEvent, useImperativeHandle, useLayoutEffect, useRef, type ReactNode, type Ref } from 'react';
+
+interface DialogProps {
+  /** Called on Escape and on a click on the overlay. To refuse to close, pass a handler that checks for that. */
+  onClose: () => void;
+  /** The id of the dialog's heading, which names it. Each dialog renders its own heading. */
+  titleId: string;
+  /** The id of the text that describes the dialog. */
+  describedBy?: string;
+  /** The panel's size, padding, corners, shadow and overflow, which differ between dialogs. */
+  className?: string;
+  /** Gets every key pressed while the dialog is open, Escape too. The page behind gets none of them. */
+  onKeyDown?: (e: KeyboardEvent) => void;
+  /** The panel, which can take the focus. */
+  ref?: Ref<HTMLDivElement>;
+  children: ReactNode;
+}
+
+/**
+ * A modal dialog: a panel over the page, which Escape or a click beside the panel closes. The focus
+ * starts in the panel and stays there, and keys go to the dialog and not to the page behind it.
+ */
+export function Dialog({ onClose, titleId, describedBy, className, onKeyDown, ref, children }: DialogProps) {
+  const dialogRef = useDialogKeys((e) => {
+    if (e.key === 'Escape') onClose();
+    onKeyDown?.(e);
+  });
+  useImperativeHandle(ref, () => dialogRef.current as HTMLDivElement, [dialogRef]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center"
+      style={{ backgroundColor: 'var(--color-overlay)' }}
+      onClick={onClose}
+    >
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className={['bg-card border border-border', className, 'outline-none'].filter(Boolean).join(' ')}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={describedBy}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
 
 /**
  * Keeps every key pressed while a dialog is open away from the page behind it, and passes it to
@@ -8,7 +57,7 @@ import { useEffectEvent, useLayoutEffect, useRef } from 'react';
  * Put the returned ref on the dialog, with `tabIndex={-1}` so it can take the focus. The focus
  * starts in the dialog and stays there: Tab and Shift+Tab go round its controls.
  */
-export function useDialogKeys(onKeyDown: (e: KeyboardEvent) => void) {
+function useDialogKeys(onKeyDown: (e: KeyboardEvent) => void) {
   const handleDialogKey = useEffectEvent(onKeyDown);
   const dialogRef = useRef<HTMLDivElement>(null);
 

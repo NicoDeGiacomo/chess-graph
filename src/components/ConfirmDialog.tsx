@@ -1,4 +1,4 @@
-import { useDialogKeys } from '../hooks/useDialogKeys.ts';
+import { Dialog } from './Dialog.tsx';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -18,49 +18,35 @@ function ConfirmDialogInner({
   onConfirm,
   onClose,
 }: Omit<ConfirmDialogProps, 'open'>) {
-  const dialogRef = useDialogKeys((e) => {
-    if (e.key === 'Escape') onClose();
-  });
-
   const confirmClasses =
     confirmStyle === 'red'
       ? 'bg-red-600 hover:bg-red-500'
       : 'bg-blue-600 hover:bg-blue-500';
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
-      style={{ backgroundColor: 'var(--color-overlay)' }}
-      onClick={onClose}
+    <Dialog
+      titleId="confirm-dialog-title"
+      onClose={onClose}
+      className="rounded-xl p-6 w-full max-w-sm mx-4"
     >
-      <div
-        ref={dialogRef}
-        tabIndex={-1}
-        className="bg-card border border-border rounded-xl p-6 w-full max-w-sm mx-4 outline-none"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="confirm-dialog-title"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 id="confirm-dialog-title" className="text-lg font-medium text-primary mb-2">{title}</h2>
-        <p className="text-sm text-tertiary mb-5">{message}</p>
+      <h2 id="confirm-dialog-title" className="text-lg font-medium text-primary mb-2">{title}</h2>
+      <p className="text-sm text-tertiary mb-5">{message}</p>
 
-        <div className="flex justify-end gap-2">
-          <button
-            className="text-sm text-tertiary hover:text-secondary px-3 py-1.5"
-            onClick={onClose}
-          >
-            Cancel
-          </button>
-          <button
-            className={`text-sm text-white rounded px-4 py-1.5 ${confirmClasses}`}
-            onClick={onConfirm}
-          >
-            {confirmLabel}
-          </button>
-        </div>
+      <div className="flex justify-end gap-2">
+        <button
+          className="text-sm text-tertiary hover:text-secondary px-3 py-1.5"
+          onClick={onClose}
+        >
+          Cancel
+        </button>
+        <button
+          className={`text-sm text-white rounded px-4 py-1.5 ${confirmClasses}`}
+          onClick={onConfirm}
+        >
+          {confirmLabel}
+        </button>
       </div>
-    </div>
+    </Dialog>
   );
 }
 

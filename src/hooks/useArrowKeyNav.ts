@@ -10,7 +10,7 @@ export function useArrowKeyNav(
 ) {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      // Don't navigate when typing in inputs. Open dialogs stop keys before they get here (useDialogKeys)
+      // Don't navigate when typing in inputs. Open dialogs stop keys before they get here (see Dialog)
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 

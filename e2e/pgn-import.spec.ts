@@ -183,3 +183,12 @@ test('Escape closes dialog without importing', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(dialogHeading(page)).not.toBeVisible();
 });
+
+test('after an import the dialog itself has the focus, so Enter does not press Done', async ({ page }) => {
+  await importPgn(page, '1. e4 e5 *');
+
+  const dialog = page.getByRole('dialog', { name: 'Import PGN' });
+  await expect(dialog).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('pgn-import-result')).toBeVisible();
+});

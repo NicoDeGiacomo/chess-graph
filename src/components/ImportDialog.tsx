@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { liveQuery } from 'dexie';
 import { db } from '../db/index.ts';
-import { useDialogKeys } from '../hooks/useDialogKeys.ts';
+import { Dialog } from './Dialog.tsx';
 
 interface LibrarySize {
   graphs: number;
@@ -39,71 +39,57 @@ export function ImportDialog({ incoming, onAdd, onReplace, onClose }: ImportDial
     if (!saving) onClose();
   };
 
-  // The hook focuses the dialog and not a button, so a held Enter key from the file picker doesn't choose for the person
-  const dialogRef = useDialogKeys((e) => {
-    if (e.key === 'Escape') close();
-  });
-
   const choose = async (save: () => Promise<void>) => {
     setSaving(true);
     await save();
   };
 
+  // Dialog focuses the panel and not a button, so a held Enter key from the file picker doesn't choose for the person
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
-      style={{ backgroundColor: 'var(--color-overlay)' }}
-      onClick={close}
+    <Dialog
+      titleId="import-dialog-title"
+      describedBy="import-dialog-file"
+      onClose={close}
+      className="rounded-xl p-6 w-full max-w-sm max-h-full overflow-y-auto mx-4"
     >
-      <div
-        ref={dialogRef}
-        tabIndex={-1}
-        className="bg-card border border-border rounded-xl p-6 w-full max-w-sm max-h-full overflow-y-auto mx-4 outline-none"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="import-dialog-title"
-        aria-describedby="import-dialog-file"
-        onClick={(e) => e.stopPropagation()}
+      <h2 id="import-dialog-title" className="text-lg font-medium text-primary mb-2">Import</h2>
+      <p id="import-dialog-file" className="text-sm text-tertiary mb-5">
+        This file has {describeSize(incoming)}.
+      </p>
+
+      <button
+        className="w-full text-sm text-white rounded px-4 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-50"
+        onClick={() => choose(onAdd)}
+        disabled={saving}
+        aria-describedby="import-dialog-add"
       >
-        <h2 id="import-dialog-title" className="text-lg font-medium text-primary mb-2">Import</h2>
-        <p id="import-dialog-file" className="text-sm text-tertiary mb-5">
-          This file has {describeSize(incoming)}.
-        </p>
+        Add to my graphs
+      </button>
+      <p id="import-dialog-add" className="text-xs text-tertiary mt-2 mb-5">
+        The graphs you have now stay as they are.
+      </p>
 
+      <button
+        className="w-full text-sm text-white rounded px-4 py-2 bg-red-600 hover:bg-red-500 disabled:opacity-50"
+        onClick={() => choose(onReplace)}
+        disabled={saving || !current}
+        aria-describedby="import-dialog-replace"
+      >
+        Replace everything
+      </button>
+      <p id="import-dialog-replace" className="text-xs text-tertiary mt-2 min-h-8">
+        {current && `This deletes your ${describeSize(current)}. This cannot be undone.`}
+      </p>
+
+      <div className="flex justify-end mt-5">
         <button
-          className="w-full text-sm text-white rounded px-4 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-50"
-          onClick={() => choose(onAdd)}
+          className="text-sm text-tertiary hover:text-secondary px-3 py-1.5 disabled:opacity-50"
+          onClick={close}
           disabled={saving}
-          aria-describedby="import-dialog-add"
         >
-          Add to my graphs
+          Cancel
         </button>
-        <p id="import-dialog-add" className="text-xs text-tertiary mt-2 mb-5">
-          The graphs you have now stay as they are.
-        </p>
-
-        <button
-          className="w-full text-sm text-white rounded px-4 py-2 bg-red-600 hover:bg-red-500 disabled:opacity-50"
-          onClick={() => choose(onReplace)}
-          disabled={saving || !current}
-          aria-describedby="import-dialog-replace"
-        >
-          Replace everything
-        </button>
-        <p id="import-dialog-replace" className="text-xs text-tertiary mt-2 min-h-8">
-          {current && `This deletes your ${describeSize(current)}. This cannot be undone.`}
-        </p>
-
-        <div className="flex justify-end mt-5">
-          <button
-            className="text-sm text-tertiary hover:text-secondary px-3 py-1.5 disabled:opacity-50"
-            onClick={close}
-            disabled={saving}
-          >
-            Cancel
-          </button>
-        </div>
       </div>
-    </div>
+    </Dialog>
   );
 }
