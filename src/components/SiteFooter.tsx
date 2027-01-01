@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { ExternalLink } from './ExternalLink.tsx';
 
 export function SiteFooter() {
   return (
@@ -24,15 +25,12 @@ export function SiteFooter() {
           >
             Privacy
           </Link>
-          <a
+          <ExternalLink
             href="https://github.com/NicoDeGiacomo/chess-graph"
-            target="_blank"
-            rel="noopener noreferrer"
             className="hover:text-secondary transition-colors"
-            aria-label="GitHub (opens in new tab)"
           >
             GitHub
-          </a>
+          </ExternalLink>
         </div>
       </div>
     </footer>

@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { useDocumentMeta } from '../hooks/useDocumentMeta.ts';
+import { ExternalLink } from '../components/ExternalLink.tsx';
 import { SiteFooter } from '../components/SiteFooter.tsx';
 import { ThemeToggle } from '../components/ThemeToggle.tsx';
 
@@ -208,25 +209,9 @@ export function LandingPage() {
           </p>
           <p className="text-sm text-tertiary mb-4">
             Chess Graph is a free, open-source tool built by{' '}
-            <a
-              href="https://github.com/NicoDeGiacomo"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-400 hover:text-blue-300 transition-colors"
-              aria-label="Nico De Giacomo (opens in new tab)"
-            >
-              Nico De Giacomo
-            </a>
+            <ExternalLink href="https://github.com/NicoDeGiacomo">Nico De Giacomo</ExternalLink>
             . The project is maintained on{' '}
-            <a
-              href="https://github.com/NicoDeGiacomo/chess-graph"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-400 hover:text-blue-300 transition-colors"
-              aria-label="GitHub (opens in new tab)"
-            >
-              GitHub
-            </a>{' '}
+            <ExternalLink href="https://github.com/NicoDeGiacomo/chess-graph">GitHub</ExternalLink>{' '}
             and released under the MIT License.
           </p>
           <p className="text-sm text-tertiary">
@@ -240,15 +225,7 @@ export function LandingPage() {
       <section className="max-w-4xl mx-auto px-4 pb-16 text-center">
         <p className="text-sm text-tertiary">
           Friends of Chess Graph: the{' '}
-          <a
-            href="https://lcccchess.org"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-blue-400 hover:text-blue-300 transition-colors"
-            aria-label="League of Competitive Chess Clubs (opens in new tab)"
-          >
-            League of Competitive Chess Clubs
-          </a>
+          <ExternalLink href="https://lcccchess.org">League of Competitive Chess Clubs</ExternalLink>
           , a student-run high school chess league.
         </p>
       </section>

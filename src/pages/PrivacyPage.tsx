@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useDocumentMeta } from '../hooks/useDocumentMeta.ts';
+import { ExternalLink } from '../components/ExternalLink.tsx';
 import { SiteFooter } from '../components/SiteFooter.tsx';
 import { ThemeToggle } from '../components/ThemeToggle.tsx';
 
@@ -17,20 +18,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function List({ children }: { children: ReactNode }) {
   return <ul className="space-y-2 list-disc list-inside">{children}</ul>;
-}
-
-function ExternalLink({ href, children }: { href: string; children: string }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="text-blue-400 hover:text-blue-300 transition-colors"
-      aria-label={`${children} (opens in new tab)`}
-    >
-      {children}
-    </a>
-  );
 }
 
 // Describes what the app does today. If you change what is stored or sent
