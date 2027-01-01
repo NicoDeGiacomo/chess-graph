@@ -639,6 +639,13 @@ test('external links update on node change', async ({ page }) => {
   const href = await chesscomLink.getAttribute('href');
   // e4 position FEN contains "4P3" — verify it's in the encoded href
   expect(href).toContain(encodeURIComponent('4P3'));
+
+  // Lichess puts the FEN in the path, with underscores for spaces
+  const lichessLink = page.getByRole('link', { name: 'Lichess (opens in new tab)', exact: true });
+  await expect(lichessLink).toHaveAttribute(
+    'href',
+    'https://lichess.org/analysis/rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR_b_KQkq_-_0_1',
+  );
 });
 
 test('ESC dismiss of confirm dialog does not leave selection rectangle', async ({ page }) => {
