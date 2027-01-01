@@ -26,6 +26,36 @@ function isOwnPiece(pieceType: string, turn: 'w' | 'b'): boolean {
   return pieceType.startsWith(turn);
 }
 
+interface AnalysisLinkProps {
+  /** The site's analysis page for the selected position. */
+  href: string;
+  /** The site's name. The button shows it, and its accessible name is built from it. */
+  name: string;
+  logo: string;
+  /** Classes for the logo, such as the one that inverts the Lichess logo in the dark theme. */
+  logoClassName?: string;
+  /** The background color behind the site's name. */
+  color: string;
+}
+
+/** A button below the board that opens the selected position on another site, in a new tab. */
+function AnalysisLink({ href, name, logo, logoClassName, color }: AnalysisLinkProps) {
+  return (
+    <ExternalLink
+      href={href}
+      label={name}
+      className="inline-flex h-5 rounded overflow-hidden hover:brightness-110 transition"
+    >
+      <span className="flex items-center bg-input px-1.5">
+        <img src={logo} alt="" width="12" height="12" className={logoClassName} />
+      </span>
+      <span className="flex items-center px-1.5 text-[11px] font-medium text-white" style={{ backgroundColor: color }}>
+        {name}
+      </span>
+    </ExternalLink>
+  );
+}
+
 export function ChessboardPanel() {
   const { state, updateNode, flipBoardSide } = useRepertoire();
   const { addChildNode } = useUndoRedo();
@@ -187,30 +217,19 @@ export function ChessboardPanel() {
               <path d="M17 8v12m0 0l4-4m-4 4l-4-4" />
             </svg>
           </button>
-          <ExternalLink
+          <AnalysisLink
             href={`https://www.chess.com/analysis?fen=${encodeURIComponent(fen)}`}
-            label="Chess.com"
-            className="inline-flex h-5 rounded overflow-hidden hover:brightness-110 transition"
-          >
-            <span className="flex items-center bg-input px-1.5">
-              <img src={chesscomLogo} alt="" width="12" height="12" />
-            </span>
-            <span className="flex items-center px-1.5 text-[11px] font-medium text-white" style={{ backgroundColor: '#81b64c' }}>
-              Chess.com
-            </span>
-          </ExternalLink>
-          <ExternalLink
+            name="Chess.com"
+            logo={chesscomLogo}
+            color="#81b64c"
+          />
+          <AnalysisLink
             href={`https://lichess.org/analysis/${fen.replace(/ /g, '_')}`}
-            label="Lichess"
-            className="inline-flex h-5 rounded overflow-hidden hover:brightness-110 transition"
-          >
-            <span className="flex items-center bg-input px-1.5">
-              <img src={lichessLogo} alt="" width="12" height="12" className={theme === 'dark' ? 'invert' : ''} />
-            </span>
-            <span className="flex items-center px-1.5 text-[11px] font-medium text-white" style={{ backgroundColor: '#312e2b' }}>
-              Lichess
-            </span>
-          </ExternalLink>
+            name="Lichess"
+            logo={lichessLogo}
+            logoClassName={theme === 'dark' ? 'invert' : ''}
+            color="#312e2b"
+          />
           {(() => {
             const hasAnnotations = (selectedNode?.arrows?.length ?? 0) > 0 || (selectedNode?.highlightedSquares?.length ?? 0) > 0;
             return (
