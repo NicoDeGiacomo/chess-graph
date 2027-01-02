@@ -50,7 +50,7 @@ const features = [
   {
     title: 'Local Persistence',
     description:
-      'Your chess data never leaves the browser, stored locally via IndexedDB. No account required.',
+      'Your chess data is stored locally via IndexedDB and never leaves the browser unless you share it. No account required.',
     icon: (
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-8 h-8" aria-hidden="true">
         <path d="M12 2a4 4 0 00-4 4v4h8V6a4 4 0 00-4-4z" />
@@ -161,7 +161,7 @@ export function LandingPage() {
             <h3 className="text-lg font-semibold mb-2">No Account Required</h3>
             <p className="text-sm text-tertiary">
               Chess Graph runs entirely in your browser. Your graphs are saved locally
-              using IndexedDB, and your chess data never leaves the browser. Open the app
+              using IndexedDB, and your chess data never leaves the browser unless you share it. Open the app
               and start building your opening preparation immediately. Export your data
               anytime as a backup.
             </p>
@@ -183,8 +183,8 @@ export function LandingPage() {
           <div className="bg-card border border-border-subtle rounded-xl p-6 text-center">
             <h3 className="text-lg font-semibold mb-2">Chess Coaches</h3>
             <p className="text-sm text-tertiary">
-              Build visual lesson plans for students. Share graphs as exported files and
-              walk through variations step by step.
+              Build visual lesson plans for students. Share a graph with a link and walk
+              through its variations step by step.
             </p>
           </div>
           <div className="bg-card border border-border-subtle rounded-xl p-6 text-center">

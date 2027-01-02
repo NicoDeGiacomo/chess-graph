@@ -30,7 +30,7 @@ for (const from of ['/', '/features']) {
 
 test('has a section for each place data goes', async ({ page }) => {
   await page.goto('/privacy');
-  for (const name of ['On your device', 'Vercel hosting', 'Vercel Analytics', 'Sentry', 'Chess.com and Lichess buttons', 'Contact']) {
+  for (const name of ['On your device', 'Vercel hosting', 'Shared links', 'Vercel Analytics', 'Sentry', 'Chess.com and Lichess buttons', 'Contact']) {
     await expect(page.getByRole('heading', { name, exact: true, level: 2 })).toBeVisible();
   }
 });

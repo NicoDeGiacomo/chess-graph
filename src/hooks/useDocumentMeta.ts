@@ -14,6 +14,8 @@ interface DocumentMeta {
   ogTitle?: string;
   ogDescription?: string;
   ogImage?: string;
+  /** Keeps the page out of search results, as the prerendered page of the same address does. */
+  noindex?: boolean;
 }
 
 function setMetaTag(selector: string, attr: string, value: string) {
@@ -56,4 +58,14 @@ export function useDocumentMeta(meta: DocumentMeta) {
       setMetaTag('meta[name="twitter:image"]', 'content', DEFAULT_OG_IMAGE);
     };
   }, [meta.title, meta.description, meta.canonical, meta.ogTitle, meta.ogDescription, meta.ogImage]);
+
+  useEffect(() => {
+    const robots = document.querySelector('meta[name="robots"]');
+    if (!meta.noindex || !robots) return;
+    const previous = robots.getAttribute('content');
+    robots.setAttribute('content', 'noindex');
+    return () => {
+      if (previous !== null) robots.setAttribute('content', previous);
+    };
+  }, [meta.noindex]);
 }

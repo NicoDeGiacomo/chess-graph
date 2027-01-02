@@ -51,7 +51,7 @@ const routes = [
           name: 'Do I need an account to use Chess Graph?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'No. Chess Graph runs entirely in your browser, and your graphs are saved locally using IndexedDB. Your chess data never leaves the browser, and you can export it anytime as a backup.',
+            text: 'No. Chess Graph runs entirely in your browser, and your graphs are saved locally using IndexedDB. Your chess data never leaves the browser unless you share it, and you can export it anytime as a backup.',
           },
         },
       ],
@@ -107,6 +107,20 @@ const routes = [
       { name: 'Home', url: 'https://www.chessgraph.net/' },
       { name: 'Privacy', url: 'https://www.chessgraph.net/privacy' },
     ],
+  },
+  {
+    // Every shared link, /g/<id>, gets this page. It says nothing about the graph, which only the
+    // browser loads, and stays out of search results and the sitemap.
+    path: '/g/prerender',
+    outputFile: 'shared-graph.html',
+    title: 'Shared graph — Chess Graph',
+    description: 'A chess graph someone shared with you. Open it to explore its moves and variations on Chess Graph.',
+    canonical: 'https://www.chessgraph.net/',
+    ogImage: 'https://www.chessgraph.net/screenshots/chess-graph-after-e4.png',
+    ogImageWidth: 2400,
+    ogImageHeight: 1636,
+    ogImageAlt: 'Chess Graph showing an opening tree after 1. e4',
+    noindex: true,
   },
   {
     path: '/not-found',

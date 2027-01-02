@@ -59,8 +59,8 @@ interface RepertoireContextValue {
   moveRepertoireToFolder: (repertoireId: string, folderId: string | null) => Promise<void>;
   refreshFolderList: () => Promise<void>;
   exportData: () => Promise<ExportData>;
-  /** Adds copies of the graphs and folders, leaving the existing ones alone. */
-  addLibrary: (library: Library) => Promise<void>;
+  /** Adds copies of the graphs and folders, leaving the existing ones alone. Resolves to the copies. */
+  addLibrary: (library: Library) => Promise<Library>;
   /** Deletes every graph and folder, then saves the given ones in their place. */
   replaceLibrary: (library: Library) => Promise<void>;
   setContextMenu: (menu: ContextMenuState | null) => void;
@@ -511,7 +511,7 @@ export function RepertoireProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const addLibrary = useCallback(async (library: Library) => {
-    await db.transaction('rw', db.repertoires, db.nodes, db.folders, async () => {
+    const copy = await db.transaction('rw', db.repertoires, db.nodes, db.folders, async () => {
       const [repertoires, folders] = await Promise.all([
         db.repertoires.toArray(),
         db.folders.toArray(),
@@ -520,10 +520,12 @@ export function RepertoireProvider({ children }: { children: ReactNode }) {
       await db.repertoires.bulkAdd(copy.repertoires);
       await db.nodes.bulkAdd(copy.nodes);
       await db.folders.bulkAdd(copy.folders);
+      return copy;
     });
 
     const lists = await loadLists();
     setState((prev) => ({ ...prev, ...lists }));
+    return copy;
   }, []);
 
   const replaceLibrary = useCallback(async ({ repertoires, nodes, folders }: Library) => {

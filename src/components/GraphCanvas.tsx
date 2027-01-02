@@ -15,30 +15,15 @@ import {
 import '@xyflow/react/dist/style.css';
 import { MoveNode, CollapseProvider } from './MoveNode.tsx';
 import { TranspositionEdge } from './TranspositionEdge.tsx';
-import { useRepertoire } from '../hooks/useRepertoire.tsx';
-import { useUndoRedo } from '../hooks/useUndoRedo.tsx';
+import { useGraphView } from '../hooks/useGraphView.tsx';
 import { useDeleteKey } from '../hooks/useDeleteKey.ts';
 import { useTheme } from '../hooks/useTheme.tsx';
 import { computeLayout } from '../hooks/useGraphLayout.ts';
 import { resolveNodeColor } from '../utils/themeColor.ts';
-import type { MoveFlowNode, MoveFlowEdge, RepertoireNode } from '../types/index.ts';
+import { descendantIds } from '../utils/nodes.ts';
 
 const nodeTypes: NodeTypes = { move: MoveNode };
 const edgeTypes: EdgeTypes = { transposition: TranspositionEdge };
-
-function collectDescendantIds(nodeId: string, nodesMap: Map<string, RepertoireNode>): Set<string> {
-  const ids = new Set<string>();
-  const stack = [...(nodesMap.get(nodeId)?.childIds ?? [])];
-  while (stack.length > 0) {
-    const current = stack.pop()!;
-    ids.add(current);
-    const node = nodesMap.get(current);
-    if (node) {
-      for (const childId of node.childIds) stack.push(childId);
-    }
-  }
-  return ids;
-}
 
 
 interface GraphCanvasProps {
@@ -48,20 +33,16 @@ interface GraphCanvasProps {
 }
 
 export function GraphCanvas({ collapsedNodes, toggleCollapse, nodePositionsRef }: GraphCanvasProps) {
-  const { state, selectNode, setContextMenu } = useRepertoire();
-  const { repertoire, nodesMap, selectedNodeId } = state;
-  const { deleteNode } = useUndoRedo();
-  useDeleteKey(selectedNodeId, deleteNode);
+  const { repertoire, nodesMap, selectedNodeId, selectNode, editor } = useGraphView();
+  useDeleteKey(selectedNodeId, editor?.deleteNode ?? null);
   const { theme } = useTheme();
   const reactFlowInstance = useReactFlow();
   const prevNodeCount = useRef(0);
   const draggedPositions = useRef(new Map<string, { x: number; y: number }>());
   const [interactive, setInteractive] = useState(false);
 
-  const layout = useMemo(() => {
-    if (!repertoire) return { nodes: [] as MoveFlowNode[], edges: [] as MoveFlowEdge[] };
-    return computeLayout(nodesMap, repertoire.rootNodeId, repertoire.name);
-  }, [nodesMap, repertoire]);
+  const { rootNodeId, name } = repertoire;
+  const layout = useMemo(() => computeLayout(nodesMap, rootNodeId, name), [nodesMap, rootNodeId, name]);
 
   // Filter out collapsed descendants and enrich node data
   const { visibleNodes, visibleEdges } = useMemo(() => {
@@ -72,7 +53,7 @@ export function GraphCanvas({ collapsedNodes, toggleCollapse, nodePositionsRef }
     for (const collapsedId of collapsedNodes) {
       // Skip collapsed IDs that no longer exist in the map
       if (!nodesMap.has(collapsedId)) continue;
-      const descendants = collectDescendantIds(collapsedId, nodesMap);
+      const descendants = descendantIds(collapsedId, nodesMap);
       collapsedCounts.set(collapsedId, descendants.size);
       for (const id of descendants) {
         hiddenIds.add(id);
@@ -161,17 +142,19 @@ export function GraphCanvas({ collapsedNodes, toggleCollapse, nodePositionsRef }
     selectNode(node.id);
   }, [selectNode]);
 
-  const onNodeContextMenu: NodeMouseHandler = useCallback((event, node) => {
+  // A graph that can't be changed has no menu, and the browser's own shows instead
+  const setContextMenu = editor?.setContextMenu;
+  const onNodeContextMenu: NodeMouseHandler | undefined = useMemo(() => setContextMenu && ((event, node) => {
     event.preventDefault();
     setContextMenu({
       nodeId: node.id,
       x: event.clientX,
       y: event.clientY,
     });
-  }, [setContextMenu]);
+  }), [setContextMenu]);
 
   const onPaneClick = useCallback(() => {
-    setContextMenu(null);
+    setContextMenu?.(null);
   }, [setContextMenu]);
 
   return (

@@ -1,9 +1,15 @@
 {
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/repertoire/:id", "destination": "/" }
+    { "source": "/repertoire/:id", "destination": "/" },
+    { "source": "/g/:id", "destination": "/shared-graph" },
+    { "source": "/api/graphs/:id", "destination": "/api/graphs?id=:id" }
   ],
   "headers": [
+    {
+      "source": "/g/(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+    },
     {
       "source": "/assets/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]

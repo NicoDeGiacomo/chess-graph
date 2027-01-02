@@ -1,6 +1,5 @@
 import { useState, useCallback } from 'react';
-import { useRepertoire } from '../hooks/useRepertoire.tsx';
-import { useUndoRedo } from '../hooks/useUndoRedo.tsx';
+import { useGraphView } from '../hooks/useGraphView.tsx';
 
 function CopyButton({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
@@ -33,9 +32,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 }
 
 export function NodeDetails() {
-  const { state, selectNode } = useRepertoire();
-  const { updateNode } = useUndoRedo();
-  const { nodesMap, selectedNodeId } = state;
+  const { nodesMap, selectedNodeId, selectNode, editor } = useGraphView();
   const [isEditingComment, setIsEditingComment] = useState(false);
   const [commentDraft, setCommentDraft] = useState('');
 
@@ -73,7 +70,7 @@ export function NodeDetails() {
   };
 
   const saveComment = () => {
-    updateNode(selectedNode.id, { comment: commentDraft });
+    editor?.updateNode(selectedNode.id, { comment: commentDraft });
     setIsEditingComment(false);
   };
 
@@ -137,7 +134,7 @@ export function NodeDetails() {
       <div>
         <div className="flex items-center justify-between mb-1">
           <div className="text-muted text-xs">Comment</div>
-          {!isEditingComment && (
+          {editor && !isEditingComment && (
             <button
               className="text-xs text-blue-400 hover:text-blue-300"
               onClick={startEditComment}
@@ -146,7 +143,7 @@ export function NodeDetails() {
             </button>
           )}
         </div>
-        {isEditingComment ? (
+        {editor && isEditingComment ? (
           <div className="space-y-1">
             <textarea
               autoFocus

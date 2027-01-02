@@ -1,11 +1,12 @@
 import Dexie from 'dexie';
 import type { Table } from 'dexie';
-import type { Folder, Repertoire, RepertoireNode } from '../types/index.ts';
+import type { Folder, Repertoire, RepertoireNode, SharedLink } from '../types/index.ts';
 
 export class ChessGraphDB extends Dexie {
   repertoires!: Table<Repertoire, string>;
   nodes!: Table<RepertoireNode, string>;
   folders!: Table<Folder, string>;
+  sharedLinks!: Table<SharedLink, string>;
 
   constructor() {
     super('chess-graph');
@@ -81,6 +82,14 @@ export class ChessGraphDB extends Dexie {
       await tx.table('repertoires').toCollection().modify((r: Record<string, unknown>) => {
         if (r.folderId === undefined) r.folderId = null;
       });
+    });
+
+    // The links this browser made to shared graphs
+    this.version(5).stores({
+      repertoires: 'id, name, createdAt, folderId',
+      nodes: 'id, repertoireId, parentId, fen',
+      folders: 'id, sortOrder',
+      sharedLinks: 'id, repertoireId',
     });
   }
 }

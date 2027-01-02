@@ -1,33 +1,16 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDocumentMeta } from '../hooks/useDocumentMeta.ts';
 import { useParams, useNavigate, Navigate } from 'react-router';
-import { ReactFlowProvider } from '@xyflow/react';
 import { useRepertoire } from '../hooks/useRepertoire.tsx';
 import { useArrowKeyNav } from '../hooks/useArrowKeyNav.ts';
 import { UndoRedoProvider } from '../hooks/useUndoRedo.tsx';
+import { EditorGraphViewProvider } from '../hooks/useGraphView.tsx';
+import { useCollapsedNodes } from '../hooks/useCollapsedNodes.ts';
 import { EditorTopBar } from '../components/EditorTopBar.tsx';
-import { GraphCanvas } from '../components/GraphCanvas.tsx';
+import { GraphAndBoard } from '../components/GraphAndBoard.tsx';
 import { GraphPanel } from '../components/GraphPanel.tsx';
-import { Sidebar } from '../components/Sidebar.tsx';
 import { ContextMenu } from '../components/ContextMenu.tsx';
 import { EditNodeDialog } from '../components/EditNodeDialog.tsx';
-import type { RepertoireNode } from '../types/index.ts';
-
-function collectDescendantIds(nodeId: string, nodesMap: Map<string, RepertoireNode>): Set<string> {
-  const ids = new Set<string>();
-  const stack = [...(nodesMap.get(nodeId)?.childIds ?? [])];
-  while (stack.length > 0) {
-    const current = stack.pop()!;
-    ids.add(current);
-    const node = nodesMap.get(current);
-    if (node) {
-      for (const childId of node.childIds) {
-        stack.push(childId);
-      }
-    }
-  }
-  return ids;
-}
 
 export function EditorPage() {
   const { id } = useParams<{ id: string }>();
@@ -36,37 +19,11 @@ export function EditorPage() {
   const switchingRef = useRef<string | null>(null);
 
   const [panelOpen, setPanelOpen] = useState(false);
-  // On small screens the board and graph don't fit side by side, so show one at a time.
-  const [mobileView, setMobileView] = useState<'board' | 'graph'>('board');
 
   // Collapse state lives here so useArrowKeyNav can access it
-  const [collapsedNodes, setCollapsedNodes] = useState<Set<string>>(new Set());
-  const stateRef = useRef(state);
-  useEffect(() => { stateRef.current = state; });
-
-  // Clear collapse state when repertoire changes (React pattern: adjust state during render)
-  const repertoireId = state.repertoire?.id;
-  const [prevRepertoireId, setPrevRepertoireId] = useState(repertoireId);
-  if (repertoireId !== prevRepertoireId) {
-    setPrevRepertoireId(repertoireId);
-    setCollapsedNodes(new Set());
-  }
-
-  const toggleCollapse = useCallback((nodeId: string) => {
-    setCollapsedNodes((prev) => {
-      const next = new Set(prev);
-      if (next.has(nodeId)) {
-        next.delete(nodeId);
-      } else {
-        next.add(nodeId);
-        const descendants = collectDescendantIds(nodeId, stateRef.current.nodesMap);
-        if (stateRef.current.selectedNodeId && descendants.has(stateRef.current.selectedNodeId)) {
-          selectNode(nodeId);
-        }
-      }
-      return next;
-    });
-  }, [selectNode]);
+  const { collapsedNodes, toggleCollapse } = useCollapsedNodes(
+    state.repertoire?.id, state.nodesMap, state.selectedNodeId, selectNode,
+  );
 
   const nodePositionsRef = useRef(new Map<string, { x: number; y: number }>());
   useArrowKeyNav(state, selectNode, collapsedNodes, toggleCollapse, nodePositionsRef);
@@ -124,37 +81,29 @@ export function EditorPage() {
 
   return (
     <UndoRedoProvider>
-      <main className="h-screen bg-page text-primary flex flex-col overflow-hidden">
-        <EditorTopBar panelOpen={panelOpen} onTogglePanel={() => setPanelOpen((v) => !v)} />
-        <div className="flex flex-1 min-h-0">
-          <GraphPanel open={panelOpen} onClose={() => setPanelOpen(false)} />
-          {!panelOpen && (
-            <div
-              className="fixed left-0 top-12 bottom-0 w-2 z-10"
-              onMouseEnter={() => setPanelOpen(true)}
-              data-testid="panel-hover-zone"
+      <EditorGraphViewProvider>
+        <main className="h-screen bg-page text-primary flex flex-col overflow-hidden">
+          <EditorTopBar panelOpen={panelOpen} onTogglePanel={() => setPanelOpen((v) => !v)} />
+          <div className="flex flex-1 min-h-0">
+            <GraphPanel open={panelOpen} onClose={() => setPanelOpen(false)} />
+            {!panelOpen && (
+              <div
+                className="fixed left-0 top-12 bottom-0 w-2 z-10"
+                onMouseEnter={() => setPanelOpen(true)}
+                data-testid="panel-hover-zone"
+              />
+            )}
+            <GraphAndBoard
+              firstOnPhones="board"
+              collapsedNodes={collapsedNodes}
+              toggleCollapse={toggleCollapse}
+              nodePositionsRef={nodePositionsRef}
             />
-          )}
-          <div className={`flex-1 min-h-0 ${mobileView === 'graph' ? 'flex' : 'hidden'} md:flex`}>
-            <ReactFlowProvider>
-              <GraphCanvas collapsedNodes={collapsedNodes} toggleCollapse={toggleCollapse} nodePositionsRef={nodePositionsRef} />
-            </ReactFlowProvider>
           </div>
-          <div className={`${mobileView === 'board' ? 'flex' : 'hidden'} md:flex w-full md:w-[35%] md:min-w-[300px] md:max-w-[450px] min-h-0`}>
-            <Sidebar />
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => setMobileView((v) => (v === 'board' ? 'graph' : 'board'))}
-          className="md:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-20 bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium rounded-full px-5 py-2 shadow-lg"
-          aria-label={mobileView === 'board' ? 'Show graph view' : 'Show board view'}
-        >
-          {mobileView === 'board' ? 'Show graph' : 'Show board'}
-        </button>
-        <ContextMenu />
-        <EditNodeDialog />
-      </main>
+          <ContextMenu />
+          <EditNodeDialog />
+        </main>
+      </EditorGraphViewProvider>
     </UndoRedoProvider>
   );
 }

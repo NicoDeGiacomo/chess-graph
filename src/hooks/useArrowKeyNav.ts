@@ -2,7 +2,7 @@ import { useEffect, type RefObject } from 'react';
 import type { RepertoireState } from './useRepertoire.tsx';
 
 export function useArrowKeyNav(
-  state: RepertoireState,
+  state: Pick<RepertoireState, 'selectedNodeId' | 'nodesMap'>,
   selectNode: (nodeId: string) => void,
   collapsedNodes?: Set<string>,
   toggleCollapse?: (nodeId: string) => void,

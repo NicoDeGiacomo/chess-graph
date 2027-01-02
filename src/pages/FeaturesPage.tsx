@@ -11,6 +11,7 @@ const sections = [
   { id: 'node-customization', title: 'Node Customization' },
   { id: 'pgn-import', title: 'PGN Import & Export' },
   { id: 'export-import', title: 'Library Export & Import' },
+  { id: 'share-links', title: 'Share Links' },
   { id: 'repertoire-management', title: 'Repertoire Management' },
   { id: 'additional', title: 'Additional Features' },
 ] as const;
@@ -367,7 +368,30 @@ export function FeaturesPage() {
           </div>
         </section>
 
-        {/* 8. Repertoire Management */}
+        {/* 8. Share Links */}
+        <section id="share-links">
+          <h2 className="text-2xl font-bold mb-6 flex items-center gap-3">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-7 h-7 text-blue-400 shrink-0" aria-hidden="true">
+              <path d="M10 14a4 4 0 005.66 0l3-3a4 4 0 00-5.66-5.66l-1 1" />
+              <path d="M14 10a4 4 0 00-5.66 0l-3 3a4 4 0 005.66 5.66l1-1" />
+            </svg>
+            Share Links
+          </h2>
+          <div className="bg-card border border-border-subtle rounded-xl p-6">
+            <p className="text-sm text-tertiary mb-4">
+              Send a graph to a student, a teammate or a friend as a link. They don&apos;t need an account.
+            </p>
+            <ul className="text-sm text-tertiary space-y-2 list-disc list-inside">
+              <li>Click <strong className="text-secondary">Share</strong> in the top bar, then <strong className="text-secondary">Create link</strong>. A copy of the graph is saved on Chess Graph&apos;s server, and nothing is sent before that click</li>
+              <li>Leave out the comments if they are notes for yourself</li>
+              <li>A link is a snapshot: changes you make later don&apos;t change it, and it doesn&apos;t expire</li>
+              <li>Anyone with the link can explore the graph and the board, but can&apos;t change them. <strong className="text-secondary">Save a copy</strong> adds the graph to their own graphs, to edit it</li>
+              <li>Links aren&apos;t listed anywhere. Delete one from the browser that made it, in the Share dialog or on the link&apos;s page</li>
+            </ul>
+          </div>
+        </section>
+
+        {/* 9. Repertoire Management */}
         <section id="repertoire-management">
           <h2 className="text-2xl font-bold mb-6 flex items-center gap-3">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-7 h-7 text-blue-400 shrink-0" aria-hidden="true">
@@ -395,7 +419,7 @@ export function FeaturesPage() {
           </div>
         </section>
 
-        {/* 9. Additional Features */}
+        {/* 10. Additional Features */}
         <section id="additional">
           <h2 className="text-2xl font-bold mb-6 flex items-center gap-3">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-7 h-7 text-blue-400 shrink-0" aria-hidden="true">

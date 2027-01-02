@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router';
 import { Analytics } from '@vercel/analytics/react';
 import { ThemeProvider } from './hooks/useTheme.tsx';
@@ -8,8 +9,14 @@ import { EditorPage } from './pages/EditorPage.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
 import { FeaturesPage } from './pages/FeaturesPage.tsx';
 import { PrivacyPage } from './pages/PrivacyPage.tsx';
+import { SharedGraphLoading } from './pages/SharedGraphStatus.tsx';
 import { useRepertoire } from './hooks/useRepertoire.tsx';
-import { redactRepertoireId } from './utils/analytics.ts';
+import { redactIds } from './utils/analytics.ts';
+
+// Only those who open a shared link need its page, so the rest don't download it
+const SharedGraphPage = lazy(() =>
+  import('./pages/SharedGraphPage.tsx').then((module) => ({ default: module.SharedGraphPage })),
+);
 
 function AppRoutes() {
   const { state } = useRepertoire();
@@ -29,6 +36,14 @@ function AppRoutes() {
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/repertoires" element={<AllGraphsPage />} />
       <Route path="/repertoire/:id" element={<EditorPage />} />
+      <Route
+        path="/g/:id"
+        element={
+          <Suspense fallback={<SharedGraphLoading />}>
+            <SharedGraphPage />
+          </Suspense>
+        }
+      />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
@@ -40,7 +55,7 @@ function App() {
       <RepertoireProvider>
         <BrowserRouter>
           <AppRoutes />
-          <Analytics beforeSend={redactRepertoireId} />
+          <Analytics beforeSend={redactIds} />
         </BrowserRouter>
       </RepertoireProvider>
     </ThemeProvider>

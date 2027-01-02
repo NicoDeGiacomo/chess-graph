@@ -2,19 +2,12 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { Chessboard } from 'react-chessboard';
 import type { Arrow } from 'react-chessboard';
 import { Chess } from 'chess.js';
-import { useRepertoire } from '../hooks/useRepertoire.tsx';
-import { useUndoRedo } from '../hooks/useUndoRedo.tsx';
+import { useGraphView } from '../hooks/useGraphView.tsx';
 import { useTheme } from '../hooks/useTheme.tsx';
-import type { HighlightedSquare } from '../types/index.ts';
+import { HIGHLIGHT_COLORS, type HighlightedSquare } from '../types/index.ts';
 import { ExternalLink } from './ExternalLink.tsx';
 import chesscomLogo from '../../logos/chesscom.png';
 import lichessLogo from '../../logos/lichess.png';
-
-const HIGHLIGHT_COLORS = {
-  orange: 'rgba(255, 170, 0, 0.8)',
-  green: 'rgba(76, 175, 80, 0.8)',
-  red: 'rgba(244, 67, 54, 0.8)',
-} as const;
 
 function getHighlightColor(shift: boolean, ctrl: boolean): string {
   if (ctrl) return HIGHLIGHT_COLORS.red;
@@ -57,9 +50,7 @@ function AnalysisLink({ href, name, logo, logoClassName, color }: AnalysisLinkPr
 }
 
 export function ChessboardPanel() {
-  const { state, updateNode, flipBoardSide } = useRepertoire();
-  const { addChildNode } = useUndoRedo();
-  const { repertoire, nodesMap, selectedNodeId } = state;
+  const { repertoire, nodesMap, selectedNodeId, flipBoard, editor } = useGraphView();
   const { theme } = useTheme();
 
   const selectedNode = selectedNodeId ? nodesMap.get(selectedNodeId) : null;
@@ -80,12 +71,12 @@ export function ChessboardPanel() {
   }, [fen]);
 
   const tryMove = (from: string, to: string): boolean => {
-    if (!selectedNodeId) return false;
+    if (!selectedNodeId || !editor) return false;
     try {
       chess.load(fen);
       const move = chess.move({ from, to, promotion: 'q' });
       if (!move) return false;
-      addChildNode(selectedNodeId, move.san, chess.fen());
+      editor.addMove(selectedNodeId, move.san, chess.fen());
       return true;
     } catch {
       return false;
@@ -93,6 +84,8 @@ export function ChessboardPanel() {
   };
 
   const handleClickAction = (square: string, pieceType: string | null) => {
+    // Where the graph can't change, a click picks up no piece
+    if (!editor) return;
     if (selectedSquare) {
       if (pieceType && isOwnPiece(pieceType, chess.turn())) {
         setSelection({ square, fen });
@@ -126,8 +119,9 @@ export function ChessboardPanel() {
 
   // react-chessboard fires onArrowsChange on mount with [] (internal arrows only).
   // Only save when user actually draws (non-empty internal arrows).
+  const saveAnnotations = editor?.saveAnnotations;
   const onArrowsChange = useCallback(({ arrows: internalArrows }: { arrows: Arrow[] }) => {
-    if (!selectedNodeId || internalArrows.length === 0) return;
+    if (!selectedNodeId || !saveAnnotations || internalArrows.length === 0) return;
     // Merge prop arrows (saved) + new internal arrows, deduplicating
     const saved = nodesMap.get(selectedNodeId)?.arrows || [];
     const merged = [...saved];
@@ -137,13 +131,13 @@ export function ChessboardPanel() {
       }
     }
     if (merged.length !== saved.length) {
-      updateNode(selectedNodeId, { arrows: merged });
+      saveAnnotations(selectedNodeId, { arrows: merged });
     }
-  }, [selectedNodeId, nodesMap, updateNode]);
+  }, [selectedNodeId, nodesMap, saveAnnotations]);
 
   const onSquareRightClick = useCallback(({ square }: { piece: { pieceType: string } | null; square: string }) => {
     setSelection(null);
-    if (!selectedNodeId || !selectedNode) return;
+    if (!selectedNodeId || !selectedNode || !saveAnnotations) return;
     const { shift, ctrl } = lastRightClickModifiers.current;
     const color = getHighlightColor(shift, ctrl);
     const existing = selectedNode.highlightedSquares;
@@ -154,8 +148,8 @@ export function ChessboardPanel() {
     } else {
       updated = [...existing.filter((h) => h.square !== square), { square, color }];
     }
-    updateNode(selectedNodeId, { highlightedSquares: updated });
-  }, [selectedNodeId, selectedNode, updateNode]);
+    saveAnnotations(selectedNodeId, { highlightedSquares: updated });
+  }, [selectedNodeId, selectedNode, saveAnnotations]);
 
   // Build square styles: highlights first, then selection on top
   const squareStyles: Record<string, React.CSSProperties> = {};
@@ -186,7 +180,7 @@ export function ChessboardPanel() {
             onSquareClick,
             onSquareRightClick,
             squareStyles,
-            boardOrientation: repertoire?.side || 'white',
+            boardOrientation: repertoire.side,
             animationDurationInMs: 200,
             darkSquareStyle: { backgroundColor: 'var(--color-board-dark)' },
             lightSquareStyle: { backgroundColor: 'var(--color-board-light)' },
@@ -197,7 +191,8 @@ export function ChessboardPanel() {
               boxShadow: '0 4px 6px -1px var(--color-board-shadow)',
             },
             arrows: selectedNode?.arrows || [],
-            allowDrawingArrows: true,
+            allowDragging: editor !== null,
+            allowDrawingArrows: editor !== null,
             clearArrowsOnClick: false,
             clearArrowsOnPositionChange: true,
             onArrowsChange,
@@ -207,7 +202,7 @@ export function ChessboardPanel() {
       {selectedNodeId && (
         <div className="flex justify-center items-center gap-2 mt-2 max-w-[400px] mx-auto">
           <button
-            onClick={() => repertoire && flipBoardSide(repertoire.id)}
+            onClick={flipBoard}
             className="p-1 text-tertiary hover:text-secondary transition-colors"
             aria-label="Flip board"
             title="Flip board"
@@ -230,12 +225,12 @@ export function ChessboardPanel() {
             logoClassName={theme === 'dark' ? 'invert' : ''}
             color="#312e2b"
           />
-          {(() => {
+          {saveAnnotations && (() => {
             const hasAnnotations = (selectedNode?.arrows?.length ?? 0) > 0 || (selectedNode?.highlightedSquares?.length ?? 0) > 0;
             return (
               <button
                 onClick={hasAnnotations ? () => {
-                  updateNode(selectedNodeId!, { arrows: [], highlightedSquares: [] });
+                  saveAnnotations(selectedNodeId, { arrows: [], highlightedSquares: [] });
                   setClearKey(k => k + 1);
                 } : undefined}
                 className={`p-1 transition-colors ${hasAnnotations ? 'text-tertiary hover:text-secondary' : 'text-tertiary opacity-30 cursor-default'}`}

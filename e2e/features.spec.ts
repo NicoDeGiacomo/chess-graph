@@ -10,12 +10,12 @@ test('hero heading is visible', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Chess Opening Tree Features', exact: true })).toBeVisible();
 });
 
-test('table of contents has 9 links', async ({ page }) => {
+test('table of contents has 10 links', async ({ page }) => {
   await page.goto('/features');
   const toc = page.locator('nav[aria-label="Table of contents"]');
   await expect(toc).toBeVisible();
   const links = toc.locator('a');
-  await expect(links).toHaveCount(9);
+  await expect(links).toHaveCount(10);
 });
 
 test('TOC anchor scrolls to target section', async ({ page }) => {
@@ -26,7 +26,7 @@ test('TOC anchor scrolls to target section', async ({ page }) => {
   await expect(section).toBeInViewport({ timeout: 3000 });
 });
 
-test('all 9 section headings are visible', async ({ page }) => {
+test('all 10 section headings are visible', async ({ page }) => {
   await page.goto('/features');
   const headings = [
     'Interactive Game Tree',
@@ -36,6 +36,7 @@ test('all 9 section headings are visible', async ({ page }) => {
     'Node Customization',
     'PGN Import & Export',
     'Library Export & Import',
+    'Share Links',
     'Repertoire Management',
     'Additional Features',
   ];

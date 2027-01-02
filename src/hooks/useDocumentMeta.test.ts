@@ -42,6 +42,23 @@ describe('useDocumentMeta', () => {
     document.querySelectorAll('meta, link[rel="canonical"]').forEach((el) => el.remove());
   });
 
+  it('keeps a page out of search results with noindex, until it closes', () => {
+    ensureMeta('meta[name="robots"]', 'content', 'index, follow');
+    const { unmount } = renderHook(() =>
+      useDocumentMeta({ title: 'T', description: 'D', noindex: true }),
+    );
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex');
+
+    unmount();
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
+  });
+
+  it('leaves robots alone without noindex', () => {
+    ensureMeta('meta[name="robots"]', 'content', 'index, follow');
+    renderHook(() => useDocumentMeta({ title: 'T', description: 'D' }));
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
+  });
+
   it('sets document.title', () => {
     renderHook(() =>
       useDocumentMeta({ title: 'Test Title', description: 'Test desc' }),

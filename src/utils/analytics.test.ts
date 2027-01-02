@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { redactRepertoireId } from './analytics.ts';
+import { redactIds } from './analytics.ts';
 
 const ID = '52ef705c-3f0e-4c58-9b1c-0d7a5c1b2e11';
 
 function reportedUrl(url: string) {
-  return redactRepertoireId({ type: 'pageview', url }).url;
+  return redactIds({ type: 'pageview', url }).url;
 }
 
-describe('redactRepertoireId', () => {
+describe('redactIds', () => {
   it('reports a repertoire page without its ID', () => {
     expect(reportedUrl(`https://www.chessgraph.net/repertoire/${ID}`)).toBe(
       'https://www.chessgraph.net/repertoire/[id]',
@@ -25,6 +25,16 @@ describe('redactRepertoireId', () => {
     );
   });
 
+  it.each([
+    ['', '/g/AbCdEf123456'],
+    ['a trailing slash', '/g/AbCdEf123456/'],
+    ['different casing', '/G/AbCdEf123456'],
+    ['a query string', '/g/AbCdEf123456?from=AbCdEf123456'],
+    ['a hash', '/g/AbCdEf123456#AbCdEf123456'],
+  ])('reports a shared graph as /g/[id], also with %s', (_case, path) => {
+    expect(reportedUrl(`https://www.chessgraph.net${path}`)).toBe('https://www.chessgraph.net/g/[id]');
+  });
+
   it.each(['/', '/features', '/features#pgn-import', '/repertoires', '/privacy', '/?ref=hackernews'])(
     'reports %s unchanged',
     (path) => {
@@ -35,7 +45,7 @@ describe('redactRepertoireId', () => {
 
   it('keeps the event type', () => {
     expect(
-      redactRepertoireId({ type: 'event', url: `https://www.chessgraph.net/repertoire/${ID}` }),
+      redactIds({ type: 'event', url: `https://www.chessgraph.net/repertoire/${ID}` }),
     ).toEqual({ type: 'event', url: 'https://www.chessgraph.net/repertoire/[id]' });
   });
 });

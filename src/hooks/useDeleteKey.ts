@@ -2,10 +2,12 @@ import { useEffect } from 'react';
 
 /**
  * Backspace or Delete deletes the selected node and the moves after it, as Delete in the node's
- * menu does. Text fields and menus keep the keys for themselves.
+ * menu does. Text fields and menus keep the keys for themselves. With no `deleteNode`, as where the
+ * graph can't be changed, the keys do what the browser does with them.
  */
-export function useDeleteKey(selectedNodeId: string | null, deleteNode: (nodeId: string) => void) {
+export function useDeleteKey(selectedNodeId: string | null, deleteNode: ((nodeId: string) => void) | null) {
   useEffect(() => {
+    if (!deleteNode) return;
     const handler = (e: KeyboardEvent) => {
       if (e.key !== 'Backspace' && e.key !== 'Delete') return;
       if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;

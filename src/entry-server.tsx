@@ -6,6 +6,7 @@ import { FeaturesPage } from './pages/FeaturesPage.tsx';
 import { PrivacyPage } from './pages/PrivacyPage.tsx';
 import { AllGraphsPageSSR } from './pages/AllGraphsPageSSR.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
+import { SharedGraphLoading } from './pages/SharedGraphStatus.tsx';
 
 export function render(url: string): string {
   return renderToString(
@@ -16,6 +17,7 @@ export function render(url: string): string {
           <Route path="/features" element={<FeaturesPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/repertoires" element={<AllGraphsPageSSR />} />
+          <Route path="/g/:id" element={<SharedGraphLoading />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </ThemeProvider>

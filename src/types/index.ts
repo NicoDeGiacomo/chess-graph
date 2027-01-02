@@ -21,6 +21,23 @@ export const NODE_COLOR_LABELS: Record<NodeColor, string> = {
   [NODE_COLORS.PURPLE]: 'Purple',
 };
 
+/** The colors of a square highlighted with a right click, with no key, Shift or Ctrl held. */
+export const HIGHLIGHT_COLORS = {
+  orange: 'rgba(255, 170, 0, 0.8)',
+  green: 'rgba(76, 175, 80, 0.8)',
+  red: 'rgba(244, 67, 54, 0.8)',
+} as const;
+
+/**
+ * The colors of an arrow drawn on the board with no key, Shift or Ctrl held. They are
+ * react-chessboard's defaults, which the board doesn't change.
+ */
+export const ARROW_COLORS = {
+  orange: '#ffaa00',
+  green: '#4caf50',
+  red: '#f44336',
+} as const;
+
 export type RepertoireSide = 'white' | 'black';
 
 export interface BoardArrow {
@@ -72,6 +89,20 @@ export interface Repertoire {
   folderId: string | null;
   createdAt: number;
   updatedAt: number;
+}
+
+/**
+ * A link this browser made to a shared graph. Only this browser has its delete key, so it is kept
+ * out of Export, and Import leaves it alone.
+ */
+export interface SharedLink {
+  /** The link's ID, as in /g/<id>. */
+  id: string;
+  deleteKey: string;
+  /** The graph it was made from, which may have been deleted since. */
+  repertoireId: string;
+  createdAt: number;
+  includesComments: boolean;
 }
 
 // React Flow node data payload

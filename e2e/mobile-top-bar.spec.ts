@@ -61,12 +61,16 @@ test.describe('phone', () => {
   test('the menu opens fully on screen and holds every action', async ({ page }) => {
     await menuButton(page).click();
     await expect(menu(page).getByRole('menuitem')).toHaveText([
-      'Rename', 'Export', 'Import', 'Import PGN', 'Export PGN', 'Clear', 'Delete',
+      'Rename', 'Share', 'Export', 'Import', 'Import PGN', 'Export PGN', 'Clear', 'Delete',
     ]);
     await expect(menu(page)).toBeInViewport({ ratio: 1 });
   });
 
   test('menu actions do what their buttons do', async ({ page }) => {
+    await chooseAction(page, 'Share');
+    await expect(page.getByRole('heading', { name: 'Share' })).toBeVisible();
+    await page.keyboard.press('Escape');
+
     await chooseAction(page, 'Import PGN');
     await expect(page.getByRole('heading', { name: 'Import PGN' })).toBeVisible();
     await page.keyboard.press('Escape');
@@ -120,7 +124,7 @@ test.describe('phone, with moves in the graph', () => {
     await menuButton(page).click();
     await expect(menu(page).getByRole('menuitem', { name: 'Rename' })).toBeFocused();
     await page.keyboard.press('ArrowDown');
-    await expect(menu(page).getByRole('menuitem', { name: 'Export', exact: true })).toBeFocused();
+    await expect(menu(page).getByRole('menuitem', { name: 'Share' })).toBeFocused();
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('ArrowUp');
     await expect(menu(page).getByRole('menuitem', { name: 'Delete' })).toBeFocused();

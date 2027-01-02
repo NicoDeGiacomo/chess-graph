@@ -6,6 +6,7 @@ import { ActionsMenu, type MenuAction } from './ActionsMenu.tsx';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { ImportDialog } from './ImportDialog.tsx';
 import { ImportPgnDialog } from './ImportPgnDialog.tsx';
+import { ShareDialog } from './ShareDialog.tsx';
 import { ThemeToggle } from './ThemeToggle.tsx';
 import { NO_GRAPHS_ERROR, validateImportData } from '../utils/importValidation.ts';
 import { libraryFromExport, type Library } from '../utils/library.ts';
@@ -49,6 +50,7 @@ export function EditorTopBar({ panelOpen, onTogglePanel }: EditorTopBarProps) {
   // Read from the chosen file, waiting for the person to say what to do with it
   const [pendingImport, setPendingImport] = useState<Library | null>(null);
   const [showPgnImport, setShowPgnImport] = useState(false);
+  const [showShare, setShowShare] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleExport = async () => {
@@ -89,7 +91,7 @@ export function EditorTopBar({ panelOpen, onTogglePanel }: EditorTopBarProps) {
     }
   };
 
-  const finishImport = async (save: () => Promise<void>) => {
+  const finishImport = async (save: () => Promise<unknown>) => {
     try {
       await save();
       navigate('/repertoires');
@@ -126,6 +128,7 @@ export function EditorTopBar({ panelOpen, onTogglePanel }: EditorTopBarProps) {
   // Small screens don't have room for these in the bar, so they go in a menu there
   const menuActions: MenuAction[] = [
     { label: 'Rename', onSelect: startRename },
+    { label: 'Share', onSelect: () => setShowShare(true) },
     { label: 'Export', onSelect: handleExport },
     { label: 'Import', onSelect: () => fileInputRef.current?.click() },
     { label: 'Import PGN', onSelect: () => setShowPgnImport(true) },
@@ -255,6 +258,15 @@ export function EditorTopBar({ panelOpen, onTogglePanel }: EditorTopBarProps) {
 
           <div className="h-4 w-px bg-border" />
 
+          {/* Share */}
+          <button
+            className="text-xs text-tertiary hover:text-secondary"
+            onClick={() => setShowShare(true)}
+            title="Make a link to a copy of this graph"
+          >
+            Share
+          </button>
+
           {/* Export */}
           <button
             className="text-xs text-tertiary hover:text-secondary"
@@ -348,6 +360,14 @@ export function EditorTopBar({ panelOpen, onTogglePanel }: EditorTopBarProps) {
         open={showPgnImport}
         onClose={() => setShowPgnImport(false)}
       />
+
+      {showShare && repertoire && (
+        <ShareDialog
+          repertoire={repertoire}
+          nodesMap={state.nodesMap}
+          onClose={() => setShowShare(false)}
+        />
+      )}
     </>
   );
 }

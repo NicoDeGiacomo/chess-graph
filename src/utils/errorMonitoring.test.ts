@@ -7,8 +7,9 @@ const fetchMock = vi.fn(async () => new Response('{}', { status: 200 }));
 
 /** Everything sent to Sentry so far, one string per request. */
 function sentBodies(): string[] {
-  return (fetchMock.mock.calls as unknown as [string, RequestInit][]).map(([, init]) => {
-    const body = init.body as string | Uint8Array;
+  return (fetchMock.mock.calls as unknown as [string, RequestInit?][]).map(([, init]) => {
+    const body = init?.body as string | Uint8Array | undefined;
+    if (body === undefined) return '';
     return typeof body === 'string' ? body : new TextDecoder().decode(body);
   });
 }
@@ -97,6 +98,46 @@ describe('initErrorMonitoring with a DSN', () => {
     const { event } = await reportError('error with no IP address');
 
     expect(event.sdk.settings.infer_ip).toBe('never');
+  });
+
+  describe('shared links', () => {
+    const LINK_ID = 'AbCdEf123456';
+    const DELETE_KEY = 'secret-delete-key';
+
+    it("leaves a link's ID out of the page address", async () => {
+      history.pushState(null, '', `/g/${LINK_ID}`);
+
+      const { raw, event } = await reportError('error on a shared page');
+
+      expect(raw).not.toContain(LINK_ID);
+      expect(event.request.url).toMatch(/\/g\/\[id\]$/);
+    });
+
+    it("leaves a link's ID out of the pages moved between", async () => {
+      history.pushState(null, '', `/g/${LINK_ID}`);
+      history.pushState(null, '', '/features');
+      history.pushState(null, '', `/g/${LINK_ID}`);
+
+      const { raw, event } = await reportError('error after leaving a shared page');
+
+      expect(raw).not.toContain(LINK_ID);
+      const moves = (event.breadcrumbs as Sentry.Breadcrumb[]).filter((b) => b.category === 'navigation');
+      expect(moves.map((b) => b.data)).toContainEqual({ from: '/g/[id]', to: '/features' });
+    });
+
+    it("leaves a link's ID, its delete key and the graph out of the requests the app made", async () => {
+      await fetch('/api/graphs', { method: 'POST', body: JSON.stringify({ name: 'Najdorf secrets' }) });
+      await fetch(`/api/graphs/${LINK_ID}`);
+      await fetch(`/api/graphs/${LINK_ID}`, { method: 'DELETE', headers: { Authorization: `Bearer ${DELETE_KEY}` } });
+
+      const { raw, event } = await reportError('error after requests for shared graphs');
+
+      expect(raw).not.toContain(LINK_ID);
+      expect(raw).not.toContain(DELETE_KEY);
+      expect(raw).not.toContain('Najdorf');
+      const requests = (event.breadcrumbs as Sentry.Breadcrumb[]).filter((b) => b.category === 'fetch');
+      expect(requests.map((b) => b.data?.url)).toContain('/api/graphs/[id]');
+    });
   });
 
   it('sends nothing until an error is reported', async () => {
